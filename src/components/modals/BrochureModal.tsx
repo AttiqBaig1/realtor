@@ -25,7 +25,7 @@ export const BrochureModal: React.FC = () => {
     brochureProperty, 
     formatPrice,
     showToast 
-  } = useRealEstate();
+  , realtorProfile } = useRealEstate();
 
   if (!brochureModalOpen || !brochureProperty) return null;
 
@@ -255,7 +255,7 @@ export const BrochureModal: React.FC = () => {
           </div>
 
           <div className="text-center text-[10px] text-slate-400 pt-4 border-t border-slate-200">
-            AURA Estates International • Confidential Client Document • All measurements approximate • Subject to Title Verification
+            {realtorProfile.name} • Property Brochure • All measurements approximate • Subject to Title Verification
           </div>
         </div>
       </motion.div>

@@ -49,7 +49,7 @@ export const HeroSection: React.FC = () => {
     { label: 'Verified Career Sales', value: realtorProfile.salesVolume || '$380M+', icon: Award },
     { label: 'Client Satisfaction', value: `${realtorProfile.rating || 5.0} ★ (${realtorProfile.reviewCount || 150}+)`, icon: Users },
     { label: 'Local Market Tenure', value: realtorProfile.experienceYears || '18+ Years', icon: Building2 },
-    { label: 'Confidential Discretion', value: '100%', icon: ShieldCheck }
+    { label: 'Local Market Focus', value: '100%', icon: ShieldCheck }
   ];
 
   // Dynamic Local SEO Headline generator

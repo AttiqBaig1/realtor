@@ -100,6 +100,8 @@ const MORTGAGE_PREFIX = 'mb';
 
 // ------------------------------------------------------------- parse
 function stateNames(): [string, string][] { return STATE_NAMES_LIST; }
+/** "Florida" -> "FL", or undefined. */
+export function stateCodeFor(name: string): string | undefined { const n = name.trim().toLowerCase(); return STATE_NAMES_LIST.find(([s]) => s === n)?.[1]; }
 function stateFullName(code: string): string {
   const hit = STATE_NAMES_LIST.filter(([, c]) => c === code.toUpperCase()).sort((a, b) => b[0].length - a[0].length)[0];
   const full = hit ? hit[0].replace(/\b\w/g, m => m.toUpperCase()).replace(/\bOf\b/, 'of').replace(/\bAnd\b/, 'and') : code.toUpperCase();

@@ -169,7 +169,7 @@ export const MortgageSite: React.FC = () => {
       <section className="relative min-h-[100svh] flex items-center pt-24 pb-16 overflow-hidden">
         <div className="absolute inset-0">
           <Img id={P.hero} w={2000} alt={`Home financed through ${rp.name}`} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F19] via-[#0B0F19]/85 to-[#0B0F19]/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F19]/95 via-[#0B0F19]/70 to-[#0B0F19]/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F19] via-transparent to-transparent" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center w-full">

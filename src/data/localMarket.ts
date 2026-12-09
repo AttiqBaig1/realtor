@@ -2,6 +2,8 @@
  * Local market content for a demo: listings, areas and reviews built from the
  * realtor's own city (US or Canada), so a demo never shows Dubai or London.
  */
+import { CITY_DATA } from './cityIndex';
+import { stateCodeFor } from '../utils/cleanLink';
 import type { Property, RealtorProfile, Testimonial } from '../types';
 
 export const CA_PROVINCES = new Set(['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT']);
@@ -18,11 +20,18 @@ const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.char
 
 export function marketFor(p: Pick<RealtorProfile, 'city'>): Market {
   const [rawCity, rawSt = ''] = (p.city || 'Paso Robles, CA').split(',').map(s => s.trim());
-  const st = (rawSt.match(/^[A-Za-z]{2}\b/)?.[0] || '').toUpperCase();
+  let st = (rawSt.match(/^[A-Za-z]{2}\b/)?.[0] || '').toUpperCase();
+  // a whole state / province ("Florida"): its biggest cities are the areas
+  const stateOnly = !st ? stateCodeFor(rawCity) : undefined;
+  if (stateOnly) st = stateOnly;
   const isCA = CA_PROVINCES.has(st);
   const c = rawCity || 'Your City';
   // neighborhoods of the home city (the city index has no coordinates, so no "nearby towns")
-  const nearby = [`North ${c}`, `Downtown ${c}`, `West ${c}`, `South ${c}`, `East ${c}`];
+  let nearby = [`North ${c}`, `Downtown ${c}`, `West ${c}`, `South ${c}`, `East ${c}`];
+  if (stateOnly) {
+    nearby = CITY_DATA.split(';').map(r => r.split(':')).filter(([, s]) => s === stateOnly).slice(0, 5)
+      .map(([slug, , disp]) => disp || slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '));
+  }
   return { city: rawCity || 'Your City', st, isCA, country: isCA ? 'Canada' : 'United States', nearby, cur: isCA ? 'CA$' : '$' };
 }
 
@@ -116,7 +125,7 @@ export function buildLocalListings(p: RealtorProfile): Property[] {
   const round = (n: number) => Math.round((n * mult) / 5000) * 5000 - 1000;
   let n = 0;
   return TPL.map((t, i) => {
-    const city = t.nearbyCity && m.nearby[n] ? m.nearby[n++] : m.city;
+    const city = stateCodeFor(m.city) ? m.nearby[i % m.nearby.length] || m.city : t.nearbyCity && m.nearby[n] ? m.nearby[n++] : m.city;
     const num = 100 + ((h >> (i % 16)) % 8800);
     const street = STREETS[(h + i * 3) % STREETS.length];
     const title = t.title;
@@ -163,31 +172,34 @@ export function buildLocalListings(p: RealtorProfile): Property[] {
 }
 
 // ---------------------------------------------------------------- reviews
+const stateNameOf = (m: Market) => (stateCodeFor(m.city) ? m.city : '');
+
 export function buildLocalTestimonials(p: RealtorProfile): Testimonial[] {
   const m = marketFor(p);
   const agent = (p.agentName || p.name).split(' ')[0];
   const other = m.nearby[0] || m.city;
+  const loc = (c: string) => (m.st && !c.includes(',') && c !== stateNameOf(m) ? `${c}, ${m.st}` : c);
   return [
     {
-      id: 't-1', clientName: 'Jessica & Ryan M.', role: 'First-time buyers', location: `${m.city}, ${m.st}`,
+      id: 't-1', clientName: 'Jessica & Ryan M.', role: 'First-time buyers', location: loc(m.city),
       photo: U('1534528741775-53994a69daeb', 600), rating: 5, featured: true, date: '2026-10-14',
       review: `We were nervous first-time buyers and ${agent} walked us through every step. We lost two bids before we found our place, and each time we got honest advice on what to offer. We closed under asking with the inspection repairs covered.`,
       propertyBought: `3-bed home in ${m.city}`,
     },
     {
-      id: 't-2', clientName: 'David Thompson', role: 'Sold his family home', location: `${other}, ${m.st}`,
+      id: 't-2', clientName: 'David Thompson', role: 'Sold his family home', location: loc(other),
       photo: U('1507003211169-0a1dd7228f2d', 600), rating: 5, featured: true, date: '2026-09-02',
       review: `${agent} priced our house right from day one. Professional photos, a video tour and two open houses brought in four offers the first weekend. We sold above list in nine days.`,
       propertyBought: 'Sold above asking',
     },
     {
-      id: 't-3', clientName: 'Priya Shah', role: 'Relocated for work', location: `${m.city}, ${m.st}`,
+      id: 't-3', clientName: 'Priya Shah', role: 'Relocated for work', location: loc(m.city),
       photo: U('1580489944761-15a19d654956', 600), rating: 5, featured: true, date: '2026-07-21',
       review: `I was moving from out of ${m.isCA ? 'province' : 'state'} and could only visit once. ${agent} did video walkthroughs, checked the neighborhoods for me and had everything lined up for a two-day trip. I got the keys on schedule.`,
       propertyBought: `Townhome near ${m.city}`,
     },
     {
-      id: 't-4', clientName: 'Mark & Linda K.', role: 'Downsized after retirement', location: `${m.nearby[1] || m.city}, ${m.st}`,
+      id: 't-4', clientName: 'Mark & Linda K.', role: 'Downsized after retirement', location: loc(m.nearby[1] || m.city),
       photo: U('1500648767791-00dcc994a43e', 600), rating: 5, featured: true, date: '2026-05-30',
       review: `We sold our home of 25 years and bought a single-story place in the same month. ${agent} coordinated both closings so we only moved once. Patient, organized and always reachable.`,
       propertyBought: 'Sold & bought same month',

@@ -64,6 +64,11 @@ const MainContent: React.FC = () => {
     );
   }
 
+  useEffect(() => {
+    if (IS_DASHBOARD || realtorProfile.siteType === 'mortgage') return;
+    document.title = `${realtorProfile.primaryKeyword || 'Top-Rated Realtor'} in ${realtorProfile.city} | ${realtorProfile.name}`;
+  }, [realtorProfile.primaryKeyword, realtorProfile.city, realtorProfile.name, realtorProfile.siteType]);
+
   // Mortgage broker demo links (/mb-...) get their own one-page site.
   if (realtorProfile.siteType === 'mortgage') {
     return (

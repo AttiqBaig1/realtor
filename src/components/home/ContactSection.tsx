@@ -125,7 +125,7 @@ export const ContactSection: React.FC = () => {
                   Free Consultation
                 </h3>
                 <span className="text-xs text-slate-400 block mt-0.5">
-                  Guaranteed Prompt Response • Non-Disclosure Adherent
+                  Same-day reply • No obligation
                 </span>
               </div>
               <ShieldCheck className="w-8 h-8 text-[#D4AF37] shrink-0" />
@@ -205,7 +205,7 @@ export const ContactSection: React.FC = () => {
 
                 <div>
                   <label className="text-xs text-slate-400 font-medium block mb-1">
-                    Portfolio Requirements or Notes
+                    What are you looking for?
                   </label>
                   <textarea
                     rows={3}

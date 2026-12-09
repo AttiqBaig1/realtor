@@ -35,7 +35,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ property, isOpen, onClos
   };
 
   const shareWhatsApp = () => {
-    const text = encodeURIComponent(`Exclusive Trophy Property via AURA Estates: ${property.title}\n${shareUrl}`);
+    const text = encodeURIComponent(`Take a look at this home: ${property.title}\n${shareUrl}`);
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
 
@@ -50,7 +50,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ property, isOpen, onClos
 
   const shareEmail = () => {
     const subject = encodeURIComponent(`Confidential Property Briefing: ${property.title}`);
-    const body = encodeURIComponent(`Dear Colleague,\n\nPlease review this exceptional luxury estate represented by AURA Estates:\n\n${property.title}\nLocation: ${property.location.city}, ${property.location.country}\n\nView details: ${shareUrl}`);
+    const body = encodeURIComponent(`Dear Colleague,\n\nPlease review this home I found:\n\n${property.title}\nLocation: ${property.location.city}, ${property.location.country}\n\nView details: ${shareUrl}`);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 

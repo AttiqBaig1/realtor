@@ -186,7 +186,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
       {/* Bottom Info bar */}
       <div className="absolute bottom-3 left-4 z-20 hidden sm:flex items-center gap-2 text-[11px] text-slate-400 bg-slate-950/80 px-3 py-1 rounded-lg border border-slate-800">
         <Navigation className="w-3 h-3 text-amber-400" />
-        <span>Satellite Geodesic Precision Map • Verified Real Estate GPS Coordinates</span>
+        <span>Approximate listing locations • Exact address shared on request</span>
       </div>
     </div>
   );
