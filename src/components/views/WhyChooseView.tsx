@@ -4,7 +4,7 @@ import { WhyChooseUs } from '../home/WhyChooseUs';
 import { Sparkles, ShieldCheck, ArrowRight, Lock, FileText, CheckCircle2 } from 'lucide-react';
 
 export const WhyChooseView: React.FC = () => {
-  const { setCurrentPage, openBookingModal } = useRealEstate();
+  const { setCurrentPage, openBookingModal, realtorProfile } = useRealEstate();
 
   return (
     <div className="pt-28 pb-24 bg-[#0B0F19] text-[#F8FAFC] min-h-screen">
@@ -14,13 +14,13 @@ export const WhyChooseView: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em]">
             <Sparkles className="w-4 h-4" />
-            <span>Uncompromising Distinction</span>
+            <span>Why Work With Us</span>
           </div>
           <h1 className="text-4xl sm:text-6xl font-serif font-bold text-white leading-tight">
-            The Sovereign Standard in Client Advisory
+            A Better Way to Buy and Sell in {realtorProfile.city.split(',')[0]}
           </h1>
           <p className="text-slate-300 text-base sm:text-lg leading-relaxed font-light">
-            Every transaction is executed with mathematical precision, institutional-grade legal security, and bespoke white-glove service.
+            Clear communication, local pricing data and a proven plan for every client, whether it’s your first home or your fifth.
           </p>
         </div>
 
@@ -32,21 +32,21 @@ export const WhyChooseView: React.FC = () => {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 text-[#D4AF37] text-xs uppercase font-bold tracking-widest">
               <Lock className="w-4 h-4" />
-              <span>Security Protocols</span>
+              <span>Protecting Your Deal</span>
             </div>
             <h2 className="text-3xl font-serif font-bold text-white">
-              Institutional Escrow & Cross-Border Legal Advisory
+              Every Step Checked, From Offer to Closing
             </h2>
             <p className="text-slate-300 text-sm leading-relaxed">
-              We eliminate geopolitical and currency friction for international clients. From multi-jurisdiction tax optimization to Swiss banking escrow reserves, we ensure every acquisition is legally sound and tax-efficient.
+              Contracts, deadlines, inspections and appraisals are tracked closely, so nothing slips. You get a clear checklist and a quick reply whenever a question comes up.
             </p>
 
             <div className="space-y-3 pt-2">
               {[
-                'Multi-Currency Sovereign Escrow (USD, EUR, GBP, AED, CHF)',
-                'Full Architectural Structural & Environmental Audits',
-                'Title Deed & Land Registry Clean Lien Certifications',
-                'Strict Non-Disclosure Agreements for Buyers and Sellers'
+                'Offer strategy based on recent neighborhood sales',
+                'Inspection and appraisal coordination',
+                'Clear title and closing timeline tracking',
+                'Trusted local lenders, inspectors and contractors'
               ].map((item, idx) => (
                 <div key={idx} className="flex items-center gap-3 text-xs sm:text-sm font-semibold text-slate-200">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />

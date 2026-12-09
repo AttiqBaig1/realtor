@@ -29,10 +29,13 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
     return { left: `${Math.max(5, Math.min(95, x))}%`, top: `${Math.max(10, Math.min(90, y))}%` };
   };
 
+  // Local demo listings have no real coordinates: spread pins evenly over the area.
+  const spreadPosition = (i: number) => ({ left: `${14 + ((i * 37) % 72)}%`, top: `${22 + ((i * 53) % 62)}%` });
+
   return (
     <div className={`relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl ${className}`}>
       
-      {/* Stylized Vector World Map Grid Background */}
+      {/* Stylized street-grid background */}
       <div 
         className="absolute inset-0 opacity-40 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"
         style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.4s ease-out' }}
@@ -41,23 +44,36 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
       {/* Stylized SVG Map Silhouette */}
       <svg
         viewBox="0 0 1000 500"
-        className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none fill-slate-700 stroke-slate-800 stroke-[0.5]"
+        className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none fill-none stroke-slate-500 stroke-[1.5]"
         style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.4s ease-out' }}
       >
-        <path d="M150,150 Q180,100 260,110 T350,180 T260,260 T180,240 Z" /> {/* Americas simplified */}
-        <path d="M220,280 Q260,260 300,320 T260,420 T200,360 Z" /> {/* S America */}
-        <path d="M480,110 Q560,90 600,140 T540,210 T460,170 Z" /> {/* Europe */}
-        <path d="M470,220 Q560,210 580,310 T500,420 T440,300 Z" /> {/* Africa */}
-        <path d="M620,100 Q780,80 880,160 T780,290 T640,220 Z" /> {/* Asia */}
-        <path d="M780,330 Q860,320 880,380 T800,430 T750,380 Z" /> {/* Australia */}
+        <line x1="40" y1="0" x2="80" y2="500" />
+        <line x1="130" y1="0" x2="170" y2="500" />
+        <line x1="220" y1="0" x2="260" y2="500" />
+        <line x1="310" y1="0" x2="350" y2="500" />
+        <line x1="400" y1="0" x2="440" y2="500" />
+        <line x1="490" y1="0" x2="530" y2="500" />
+        <line x1="580" y1="0" x2="620" y2="500" />
+        <line x1="670" y1="0" x2="710" y2="500" />
+        <line x1="760" y1="0" x2="800" y2="500" />
+        <line x1="850" y1="0" x2="890" y2="500" />
+        <line x1="940" y1="0" x2="980" y2="500" />
+        <line x1="0" y1="30" x2="1000" y2="10" />
+        <line x1="0" y1="100" x2="1000" y2="80" />
+        <line x1="0" y1="170" x2="1000" y2="150" />
+        <line x1="0" y1="240" x2="1000" y2="220" />
+        <line x1="0" y1="310" x2="1000" y2="290" />
+        <line x1="0" y1="380" x2="1000" y2="360" />
+        <line x1="0" y1="450" x2="1000" y2="430" />
+        <path d="M0,330 C200,300 380,380 560,330 S880,260 1000,300" fill="none" strokeWidth="10" />
       </svg>
 
       {/* Map Header Toolbar */}
       <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-700 text-xs text-white shadow-xl">
         <Compass className="w-4 h-4 text-amber-400 animate-spin" style={{ animationDuration: '20s' }} />
-        <span className="font-semibold tracking-wide">AURA Global Prime Coordinates</span>
+        <span className="font-semibold tracking-wide">Listing Map</span>
         <span className="bg-amber-500/20 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">
-          {properties.length} Estates Pinned
+          {properties.length} Homes
         </span>
       </div>
 
@@ -86,7 +102,7 @@ export const PropertyMap: React.FC<PropertyMapProps> = ({
       >
         {properties.map(property => {
           const { lat, lng } = property.location.coordinates;
-          const pos = getCoordinatesPosition(lat, lng);
+          const pos = lat || lng ? getCoordinatesPosition(lat, lng) : spreadPosition(properties.indexOf(property));
           const isSelected = selectedProperty?.id === property.id;
           const isHovered = hoveredProp?.id === property.id;
 

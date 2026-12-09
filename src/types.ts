@@ -1,4 +1,4 @@
-export type PropertyType = 'Villa' | 'Penthouse' | 'Mansion' | 'Apartment' | 'Island' | 'Estate' | 'Chalet';
+export type PropertyType = 'House' | 'Condo' | 'Townhouse' | 'Villa' | 'Penthouse' | 'Mansion' | 'Apartment' | 'Island' | 'Estate' | 'Chalet';
 export type PropertyPurpose = 'Sale' | 'Rent';
 export type PropertyStatus = 'Ready' | 'Under Construction' | 'Sold' | 'Exclusive';
 export type AreaUnit = 'sq ft' | 'sq m';
@@ -138,7 +138,7 @@ export interface SiteSettings {
     senderEmail: string;
     secure: boolean;
   };
-  currency: 'USD' | 'EUR' | 'GBP' | 'AED' | 'CHF';
+  currency: 'USD' | 'CAD' | 'EUR' | 'GBP' | 'CHF';
 }
 
 export interface AdminUser {
@@ -167,6 +167,7 @@ export interface RealtorProfile {
   avatar: string;
   bio?: string;
   isCustomDemo?: boolean;
+  siteType?: 'realtor' | 'mortgage';
 }
 
 export interface BatchRealtorItem {

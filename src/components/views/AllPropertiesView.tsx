@@ -26,8 +26,10 @@ export const AllPropertiesView: React.FC = () => {
     updateFilter, 
     resetFilter, 
     formatPrice,
-    properties 
+    properties,
+    realtorProfile
   } = useRealEstate();
+  const areaOptions = Array.from(new Set(properties.map(p => p.location.city))).filter(Boolean);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -61,13 +63,13 @@ export const AllPropertiesView: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em] mb-2">
               <Sparkles className="w-4 h-4" />
-              <span>International Portfolio</span>
+              <span>Homes for Sale</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-serif font-bold text-white leading-tight">
-              All Prime Estates & Mansions
+              Homes for Sale in {realtorProfile.city.split(',')[0]} & Nearby
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Showing {filteredProperties.length} of {properties.length} verified sovereign residences worldwide.
+              Showing {filteredProperties.length} of {properties.length} active listings.
             </p>
           </div>
 
@@ -217,21 +219,15 @@ export const AllPropertiesView: React.FC = () => {
             {/* Location Selector */}
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
-                Global Location
+                Area
               </label>
               <select
                 value={filter.location}
                 onChange={e => updateFilter({ location: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-slate-800 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
               >
-                <option value="">All Global Markets</option>
-                <option value="New York">New York City</option>
-                <option value="Dubai">Dubai & Palm Jumeirah</option>
-                <option value="Los Angeles">Los Angeles & Bel-Air</option>
-                <option value="Lake Como">Lake Como, Italy</option>
-                <option value="London">London Kensington & Mayfair</option>
-                <option value="France">French Riviera & Courchevel</option>
-                <option value="Bahamas">Bahamas & Caribbean</option>
+                <option value="">All Areas</option>
+                {areaOptions.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
 
@@ -245,13 +241,11 @@ export const AllPropertiesView: React.FC = () => {
                 onChange={e => updateFilter({ propertyType: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-slate-800 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
               >
-                <option value="">All Categories</option>
-                <option value="Penthouse">Sky Penthouses</option>
-                <option value="Villa">Waterfront Villas</option>
-                <option value="Mansion">Promontory Mansions</option>
-                <option value="Island">Private Islands</option>
-                <option value="Estate">Historic Palazzos</option>
-                <option value="Chalet">Alpine Chalets</option>
+                <option value="">All Home Types</option>
+                <option value="House">Single-Family Homes</option>
+                <option value="Condo">Condos</option>
+                <option value="Townhouse">Townhomes</option>
+                <option value="Estate">Luxury Estates</option>
               </select>
             </div>
 
@@ -378,7 +372,7 @@ export const AllPropertiesView: React.FC = () => {
                   <div className="p-16 text-center bg-[#141B2D] rounded-2xl border border-slate-800 space-y-4">
                     <Sparkles className="w-10 h-10 text-[#D4AF37] mx-auto" />
                     <h3 className="text-xl font-serif font-bold text-white">
-                      No Sovereign Residences Match Criteria
+                      No Homes Match Your Search
                     </h3>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
                       Adjust your filters or contact our Private Client Concierge for unlisted off-market opportunities.
@@ -405,7 +399,7 @@ export const AllPropertiesView: React.FC = () => {
                       onClick={() => setItemsPerPage(prev => prev + 6)}
                       className="px-8 py-3 rounded-xl bg-[#141B2D] border border-slate-700 hover:border-[#D4AF37] text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all"
                     >
-                      Load More Sovereign Estates
+                      Load More Homes
                     </button>
                   </div>
                 )}
@@ -451,12 +445,8 @@ export const AllPropertiesView: React.FC = () => {
                     onChange={e => updateFilter({ location: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-[#0F172A] border border-slate-800 text-xs text-white"
                   >
-                    <option value="">All Locations</option>
-                    <option value="New York">New York</option>
-                    <option value="Dubai">Dubai</option>
-                    <option value="Los Angeles">Los Angeles</option>
-                    <option value="Lake Como">Lake Como</option>
-                    <option value="London">London</option>
+                    <option value="">All Areas</option>
+                    {areaOptions.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </div>
 

@@ -5,16 +5,15 @@ import { Sparkles, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export const FeaturedProperties: React.FC = () => {
-  const { properties, setCurrentPage, updateFilter } = useRealEstate();
+  const { properties, setCurrentPage, updateFilter, realtorProfile } = useRealEstate();
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
   const categories = [
     { label: 'All Featured', value: 'all' },
-    { label: 'Penthouses', value: 'Penthouse' },
-    { label: 'Waterfront Villas', value: 'Villa' },
-    { label: 'Mansions', value: 'Mansion' },
-    { label: 'Private Islands', value: 'Island' },
-    { label: 'Alpine Chalets', value: 'Chalet' }
+    { label: 'Single-Family', value: 'House' },
+    { label: 'Condos', value: 'Condo' },
+    { label: 'Townhomes', value: 'Townhouse' },
+    { label: 'Luxury Estates', value: 'Estate' }
   ];
 
   const featuredList = properties.filter(p => {
@@ -32,13 +31,13 @@ export const FeaturedProperties: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em] mb-2">
               <Sparkles className="w-4 h-4" />
-              <span>Curated Masterpieces</span>
+              <span>Featured Listings</span>
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white leading-tight">
-              Featured Sovereign Residences
+              Featured Homes for Sale
             </h2>
             <p className="text-slate-400 text-sm sm:text-base max-w-xl mt-2 font-light">
-              Handpicked luxury estates with iconic architecture, private waterfronts, and discrete private client representation.
+              Hand-picked homes in and around {realtorProfile.city.split(',')[0]}, from starter homes to luxury estates.
             </p>
           </div>
 

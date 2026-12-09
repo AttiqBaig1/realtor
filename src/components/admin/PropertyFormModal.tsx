@@ -27,7 +27,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
   
   // Location
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('Dubai');
+  const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [country, setCountry] = useState('United Arab Emirates');
   const [zipCode, setZipCode] = useState('');
@@ -93,7 +93,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
       setPrice(25000000);
       setDiscountPrice(undefined);
       setAddress('');
-      setCity('Dubai');
+      setCity('');
       setState('');
       setCountry('United Arab Emirates');
       setZipCode('');
@@ -303,7 +303,7 @@ export const PropertyFormModal: React.FC<PropertyFormModalProps> = ({
                 <label className="block text-slate-400 mb-1">Street Address</label>
                 <input
                   type="text"
-                  placeholder="e.g. Frond G, Billionaires Bay"
+                  placeholder="e.g. 1420 Maple Ridge Ln"
                   value={address}
                   onChange={e => setAddress(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"

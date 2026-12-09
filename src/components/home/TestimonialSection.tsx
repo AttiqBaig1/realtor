@@ -27,13 +27,13 @@ export const TestimonialSection: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em] mb-2">
             <Sparkles className="w-4 h-4" />
-            <span>Private Client Testimonials</span>
+            <span>Client Reviews</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white leading-tight">
-            Endorsements from Sovereign Principals
+            What Our Clients Say
           </h2>
           <p className="text-slate-400 text-sm sm:text-base mt-3 leading-relaxed font-light">
-            Confidential feedback from ultra-high-net-worth buyers, family office directors, and institutional leaders.
+            Real stories from buyers and sellers we’ve helped across the area.
           </p>
         </div>
 

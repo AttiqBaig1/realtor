@@ -33,12 +33,13 @@ import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { SeoEngineGenerator } from './components/admin/SeoEngineGenerator';
 import { RealtorDashboard } from './components/dashboard/RealtorDashboard';
+import { MortgageSite } from './components/mortgage/MortgageSite';
 
 // ?dashboard on the site URL opens the Realtor Engine dashboard (password protected).
 const IS_DASHBOARD = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('dashboard');
 
 const MainContent: React.FC = () => {
-  const { currentPage, isAdminLoggedIn, theme } = useRealEstate();
+  const { currentPage, isAdminLoggedIn, theme, realtorProfile } = useRealEstate();
 
   // Sync dark theme class on document element
   useEffect(() => {
@@ -58,6 +59,16 @@ const MainContent: React.FC = () => {
     return (
       <>
         <RealtorDashboard />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  // Mortgage broker demo links (/mb-...) get their own one-page site.
+  if (realtorProfile.siteType === 'mortgage') {
+    return (
+      <>
+        <MortgageSite />
         <ToastContainer />
       </>
     );

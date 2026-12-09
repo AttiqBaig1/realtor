@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './rd.css';
 import { useRealEstate } from '../../context/RealEstateContext';
-import { buildSimpleLink, cityLabel, H1_OPTIONS, linkOrigin } from '../../utils/cleanLink';
+import { buildSimpleLink, cityLabel, H1_OPTIONS, linkOrigin, MORTGAGE_H1_OPTIONS, type SiteType } from '../../utils/cleanLink';
 import { saveShort, shortSlugFor } from '../../utils/demoStore';
 
 /**
@@ -13,7 +13,7 @@ import { saveShort, shortSlugFor } from '../../utils/demoStore';
  * Open with ?dashboard. Uses the admin password.
  */
 
-interface Saved { id: string; name: string; address: string; phone: string; h1: string; link: string; slug?: string; at: number }
+interface Saved { id: string; name: string; address: string; phone: string; h1: string; link: string; slug?: string; at: number; type?: SiteType }
 const STORE = 'rd_saved_demos';
 const loadSaved = (): Saved[] => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } };
 const storeSaved = (list: Saved[]) => { try { localStorage.setItem(STORE, JSON.stringify(list)); } catch { /* */ } };
@@ -70,14 +70,17 @@ const Dashboard: React.FC = () => {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
+  const [type, setType] = useState<SiteType>('realtor');
+  const h1List = type === 'mortgage' ? MORTGAGE_H1_OPTIONS : H1_OPTIONS;
   const [h1, setH1] = useState(H1_OPTIONS[0].label);
+  const pickType = (t: SiteType) => { setType(t); setH1((t === 'mortgage' ? MORTGAGE_H1_OPTIONS : H1_OPTIONS)[0].label); };
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>(loadSaved());
   const [copied, setCopied] = useState('');
 
   const ready = name.trim() !== '' && address.trim() !== '';
   const city = address.trim() ? cityLabel(address) : '';
-  const longLink = useMemo(() => (ready ? buildSimpleLink({ name, address, phone, h1 }, origin) : ''), [name, address, phone, h1, ready, origin]);
+  const longLink = useMemo(() => (ready ? buildSimpleLink({ name, address, phone, h1, type }, origin) : ''), [name, address, phone, h1, type, ready, origin]);
   const [result, setResult] = useState<{ link: string; forLong: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -87,7 +90,7 @@ const Dashboard: React.FC = () => {
     navigator.clipboard.writeText(text).catch(() => {});
     setCopied(key); setTimeout(() => setCopied(k => (k === key ? '' : k)), 1600);
   };
-  const reset = () => { setName(''); setAddress(''); setPhone(''); setH1(H1_OPTIONS[0].label); setEditing(null); setResult(null); setErr(''); };
+  const reset = () => { setName(''); setAddress(''); setPhone(''); setH1(h1List[0].label); setEditing(null); setResult(null); setErr(''); };
 
   const generate = async () => {
     if (!ready || busy) return;
@@ -99,39 +102,50 @@ const Dashboard: React.FC = () => {
     if (r.ok === false) { setErr(r.error); return; }
     const short = `${origin}/${r.slug}`;
     setResult({ link: short, forLong: longLink });
-    const item: Saved = { id: editing || String(Date.now()), name: name.trim(), address: address.trim(), phone: phone.trim(), h1, link: short, slug: r.slug, at: Date.now() };
+    const item: Saved = { id: editing || String(Date.now()), name: name.trim(), address: address.trim(), phone: phone.trim(), h1, link: short, slug: r.slug, at: Date.now(), type };
     const list = editing ? saved.map(x => (x.id === editing ? item : x)) : [item, ...saved.filter(x => x.link !== short)];
     setSaved(list); storeSaved(list);
     setEditing(item.id);
     copy(short, 'main');
   };
   const edit = (x: Saved) => {
-    setName(x.name); setAddress(x.address); setPhone(x.phone); setH1(x.h1); setEditing(x.id); setErr('');
-    setResult({ link: x.link, forLong: buildSimpleLink({ name: x.name, address: x.address, phone: x.phone, h1: x.h1 }, origin) });
+    setType(x.type || 'realtor'); setName(x.name); setAddress(x.address); setPhone(x.phone); setH1(x.h1); setEditing(x.id); setErr('');
+    setResult({ link: x.link, forLong: buildSimpleLink({ name: x.name, address: x.address, phone: x.phone, h1: x.h1, type: x.type }, origin) });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = (id: string) => { const list = saved.filter(x => x.id !== id); setSaved(list); storeSaved(list); if (editing === id) reset(); };
-  useEffect(() => { document.title = 'Realtor Demo Links'; }, []);
+  useEffect(() => { document.title = 'Realtor & Mortgage Demo Links'; }, []);
 
   return (
     <div className="rd"><div className="simple">
       <header className="simple-top">
-        <div className="brand"><span className="logo">RE</span><div><b>Realtor Demos</b><small>{pretty(origin)}</small></div></div>
+        <div className="brand"><span className="logo">RE</span><div><b>Realtor & Mortgage Demos</b><small>{pretty(origin)}</small></div></div>
         <a className="rail-link" href="/">Demo website ↗</a>
       </header>
 
       <section className="panel">
         <h2 style={{ margin: 0 }}>{editing ? '✏️ Demo edit karein' : 'Naya demo link'}</h2>
         <div className="simple-form">
-          <label className="f" htmlFor="sd-name">Name<input id="sd-name" value={name} onChange={e => setName(e.target.value)} placeholder="Central Valley Prime Realty" autoFocus /></label>
+          <label className="f" htmlFor="sd-name">Name<input id="sd-name" value={name} onChange={e => setName(e.target.value)} placeholder={type === 'mortgage' ? 'Northgate Mortgage Group' : 'Central Valley Prime Realty'} autoFocus /></label>
           <label className="f" htmlFor="sd-addr">Address<input id="sd-addr" value={address} onChange={e => setAddress(e.target.value)} placeholder="7110 N Fresno St, Fresno, CA 93720" /></label>
           <label className="f" htmlFor="sd-phone">Phone<input id="sd-phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(559) 438-2200" inputMode="tel" /></label>
         </div>
 
         <div>
+          <div className="simple-label">Website type</div>
+          <div className="type-opts" role="radiogroup" aria-label="Website type">
+            {([['realtor', '🏡', 'Realtor', 'Listings, areas, home search'], ['mortgage', '🏦', 'Mortgage Broker', 'Loan options, calculator, pre-approval · USA & Canada']] as const).map(([v, ic, l, d]) => (
+              <button key={v} type="button" role="radio" aria-checked={type === v} className={`type-opt ${type === v ? 'on' : ''}`} onClick={() => pickType(v)}>
+                <span className="ic" aria-hidden="true">{ic}</span><span><b>{l}</b><small>{d}</small></span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
           <div className="simple-label">H1 heading</div>
           <div className="h1-opts" role="radiogroup" aria-label="H1 heading">
-            {H1_OPTIONS.map(o => (
+            {h1List.map(o => (
               <button key={o.label} type="button" role="radio" aria-checked={h1 === o.label} className={`h1-opt ${h1 === o.label ? 'on' : ''}`} onClick={() => setH1(o.label)}>{o.label}</button>
             ))}
           </div>
@@ -167,7 +181,7 @@ const Dashboard: React.FC = () => {
           <div className="tbl"><table>
             <tbody>{saved.map(x => (
               <tr key={x.id} className={editing === x.id ? 'editing' : ''}>
-                <td><strong>{x.name}</strong><br /><span style={{ color: 'var(--muted)' }}>{cityLabel(x.address)}{x.phone ? ` · ${x.phone}` : ''}</span><br />
+                <td><strong>{x.name}</strong> <span className={`tag ${x.type === 'mortgage' ? 'mb' : ''}`}>{x.type === 'mortgage' ? 'Mortgage' : 'Realtor'}</span><br /><span style={{ color: 'var(--muted)' }}>{cityLabel(x.address)}{x.phone ? ` · ${x.phone}` : ''}</span><br />
                   <a href={x.link} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>{pretty(x.link)}</a></td>
                 <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                   <button className="btn sm primary" type="button" onClick={() => copy(x.link, x.id)}>{copied === x.id ? '✓' : 'Copy'}</button>{' '}

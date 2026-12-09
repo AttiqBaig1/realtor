@@ -62,13 +62,13 @@ export const ContactSection: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em] mb-2">
             <Sparkles className="w-4 h-4" />
-            <span>Private Client Advisory</span>
+            <span>Get in Touch</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white leading-tight">
             Connect with {realtorProfile.agentName}
           </h2>
           <p className="text-slate-400 text-sm sm:text-base mt-3 leading-relaxed font-light">
-            Providing bespoke representation and confidential acquisitions across <strong>{realtorProfile.city}</strong> and worldwide prime markets.
+            Helping buyers and sellers across <strong>{realtorProfile.city}</strong> and nearby communities.
           </p>
         </div>
 
@@ -122,7 +122,7 @@ export const ContactSection: React.FC = () => {
             <div className="flex items-center justify-between pb-6 border-b border-slate-800 mb-6">
               <div>
                 <h3 className="text-2xl font-serif font-bold text-white">
-                  Direct Private Consultation
+                  Free Consultation
                 </h3>
                 <span className="text-xs text-slate-400 block mt-0.5">
                   Guaranteed Prompt Response • Non-Disclosure Adherent
@@ -196,10 +196,10 @@ export const ContactSection: React.FC = () => {
                     onChange={e => setInterestType(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl bg-[#0B0F19] border border-slate-800 text-white text-sm focus:outline-none focus:border-[#D4AF37]"
                   >
-                    <option value="Acquisition / Buying">Prime Real Estate Acquisition</option>
-                    <option value="Discreet Sale / Representation">Discreet Sale / Representation</option>
-                    <option value="Luxury Lease">Luxury Seasonal / Annual Lease</option>
-                    <option value="Private Showing Itinerary">Private VIP Showing Logistics</option>
+                    <option value="Acquisition / Buying">Buying a Home</option>
+                    <option value="Discreet Sale / Representation">Selling My Home</option>
+                    <option value="Home Valuation">Free Home Valuation</option>
+                    <option value="Showing Request">Book a Showing</option>
                   </select>
                 </div>
 

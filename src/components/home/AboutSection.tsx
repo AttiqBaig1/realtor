@@ -7,9 +7,9 @@ export const AboutSection: React.FC = () => {
   const { setCurrentPage, realtorProfile } = useRealEstate();
 
   const achievements = [
-    { title: 'Global Footprint', desc: 'Private offices spanning New York, Dubai, London, Zurich, and Monaco.' },
-    { title: 'Off-Market Access', desc: 'Over 60% of represented transactions conducted entirely off-market with strict NDAs.' },
-    { title: 'Full Escrow Security', desc: 'Integrated legal counsel, multi-currency escrow, and tax advisory for cross-border investments.' }
+    { title: 'Local Expertise', desc: `Deep knowledge of neighborhoods, schools and pricing across ${realtorProfile.city.split(',')[0]} and nearby towns.` },
+    { title: 'Coming-Soon Access', desc: 'Early word on new listings and off-market homes before they hit the major portals.' },
+    { title: 'Full-Service Marketing', desc: 'Professional photos, video tours and targeted ads that bring serious buyers through the door.' }
   ];
 
   return (
@@ -42,7 +42,7 @@ export const AboutSection: React.FC = () => {
                 <div>
                   <span className="text-2xl font-serif font-bold text-white block">{realtorProfile.experienceYears || '25+ Years'}</span>
                   <span className="text-xs text-[#D4AF37] font-semibold uppercase tracking-wider">
-                    Sovereign Real Estate Excellence
+                    Serving Local Families
                   </span>
                 </div>
               </div>
@@ -53,15 +53,15 @@ export const AboutSection: React.FC = () => {
           <div className="lg:col-span-6 space-y-6">
             <div className="flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em]">
               <Sparkles className="w-4 h-4" />
-              <span>The Sovereign Legacy</span>
+              <span>Meet {realtorProfile.agentName}</span>
             </div>
 
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white leading-tight">
-              Curating the World’s Most Extraordinary Real Estate.
+              Local Roots. Proven Results.
             </h2>
 
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Founded on principles of unwavering discretion, architectural connoisseurship, and sovereign asset advisory, {realtorProfile.name} serves private family offices, royal dignitaries, and institutional investors worldwide.
+              {realtorProfile.name} helps first-time buyers, move-up families, downsizers and investors across {realtorProfile.city} buy and sell with less stress and better results.
             </p>
 
             <div className="space-y-4 pt-2">

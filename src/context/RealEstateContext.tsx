@@ -10,8 +10,8 @@ import {
   RealtorProfile,
   ChatMessage
 } from '../types';
-import { INITIAL_PROPERTIES } from '../data/initialProperties';
-import { INITIAL_TESTIMONIALS, INITIAL_LEADS, INITIAL_SETTINGS } from '../data/initialData';
+import { buildLocalListings, buildLocalTestimonials, marketFor } from '../data/localMarket';
+import { INITIAL_LEADS, INITIAL_SETTINGS } from '../data/initialData';
 import { verifyAdminPassword } from '../config/security';
 import { DEFAULT_REALTOR_PROFILE, REALTOR_PRESETS } from '../data/realtorPresets';
 import { buildCleanLink, linkOrigin, parseCleanLink, profileFromCleanLink } from '../utils/cleanLink';
@@ -121,8 +121,8 @@ interface RealEstateContextType {
   recentViewed: string[];
   
   // Currency & Theme
-  currency: 'USD' | 'EUR' | 'GBP' | 'AED' | 'CHF';
-  setCurrency: (c: 'USD' | 'EUR' | 'GBP' | 'AED' | 'CHF') => void;
+  currency: 'USD' | 'CAD' | 'EUR' | 'GBP' | 'CHF';
+  setCurrency: (c: 'USD' | 'CAD' | 'EUR' | 'GBP' | 'CHF') => void;
   formatPrice: (amount: number) => string;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
@@ -261,11 +261,13 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Properties State
   const [properties, setProperties] = useState<Property[]>(() => {
-    const saved = localStorage.getItem('aura_properties');
+    // Demo links always show listings in the realtor's own city.
+    if (realtorProfile.isCustomDemo) return buildLocalListings(realtorProfile);
+    const saved = localStorage.getItem('aura_properties_v2');
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
-    return INITIAL_PROPERTIES;
+    return buildLocalListings(realtorProfile);
   });
 
   // Leads State
@@ -279,11 +281,12 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Testimonials State
   const [testimonials, setTestimonials] = useState<Testimonial[]>(() => {
-    const saved = localStorage.getItem('aura_testimonials');
+    if (realtorProfile.isCustomDemo) return buildLocalTestimonials(realtorProfile);
+    const saved = localStorage.getItem('aura_testimonials_v2');
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
-    return INITIAL_TESTIMONIALS;
+    return buildLocalTestimonials(realtorProfile);
   });
 
   // Settings State
@@ -354,7 +357,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [realtorProfile.name, realtorProfile.city, realtorProfile.agentName]);
 
   // Preferences
-  const [currency, setCurrency] = useState<'USD' | 'EUR' | 'GBP' | 'AED' | 'CHF'>('USD');
+  const [currency, setCurrency] = useState<'USD' | 'CAD' | 'EUR' | 'GBP' | 'CHF'>(() => (marketFor(realtorProfile).isCA ? 'CAD' : 'USD'));
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   // Admin Auth State
@@ -389,7 +392,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [realtorProfile]);
 
   useEffect(() => {
-    localStorage.setItem('aura_properties', JSON.stringify(properties));
+    if (!realtorProfile.isCustomDemo) localStorage.setItem('aura_properties_v2', JSON.stringify(properties));
   }, [properties]);
 
   useEffect(() => {
@@ -397,7 +400,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [leads]);
 
   useEffect(() => {
-    localStorage.setItem('aura_testimonials', JSON.stringify(testimonials));
+    if (!realtorProfile.isCustomDemo) localStorage.setItem('aura_testimonials_v2', JSON.stringify(testimonials));
   }, [testimonials]);
 
   useEffect(() => {
@@ -808,7 +811,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       USD: { rate: 1.0, symbol: '$', prefix: true },
       EUR: { rate: 0.92, symbol: '€', prefix: true },
       GBP: { rate: 0.79, symbol: '£', prefix: true },
-      AED: { rate: 3.67, symbol: ' AED', prefix: false },
+      CAD: { rate: 1.0, symbol: 'CA$', prefix: true },
       CHF: { rate: 0.88, symbol: ' CHF', prefix: false }
     };
 

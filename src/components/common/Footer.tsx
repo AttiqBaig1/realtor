@@ -1,3 +1,4 @@
+import { localAreas } from '../../data/localMarket';
 import React, { useState } from 'react';
 import { useRealEstate } from '../../context/RealEstateContext';
 import { 
@@ -24,11 +25,11 @@ export const Footer: React.FC = () => {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail || !newsletterEmail.includes('@')) {
-      showToast('Please provide a valid private client email.', 'error');
+      showToast('Please enter a valid email.', 'error');
       return;
     }
     setSubscribed(true);
-    showToast(`Subscribed to ${realtorProfile.name} Private Off-Market Dossier.`);
+    showToast(`Subscribed to ${realtorProfile.name} market updates.`);
     setNewsletterEmail('');
   };
 
@@ -63,7 +64,7 @@ export const Footer: React.FC = () => {
             </button>
 
             <p className="text-slate-400 text-sm leading-relaxed max-w-md">
-              {realtorProfile.bio || `The premier real estate authority representing exquisite properties, private luxury estates, and high-value residential acquisitions across ${realtorProfile.city} and prime worldwide destinations.`}
+              {realtorProfile.bio || `The premier real estate authority representing exquisite properties, family homes and luxury estates across ${realtorProfile.city} and nearby communities.`}
             </p>
 
             <div className="flex items-center gap-3">
@@ -125,7 +126,7 @@ export const Footer: React.FC = () => {
                   onClick={() => { setCurrentPage('properties'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                   className="text-slate-400 hover:text-[#D4AF37] transition-colors"
                 >
-                  All Prime Listings
+                  All Listings
                 </button>
               </li>
               <li>
@@ -133,7 +134,7 @@ export const Footer: React.FC = () => {
                   onClick={() => { setCurrentPage('why-choose'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                   className="text-slate-400 hover:text-[#D4AF37] transition-colors"
                 >
-                  Private Advisory
+                  Services
                 </button>
               </li>
               <li>
@@ -158,25 +159,21 @@ export const Footer: React.FC = () => {
           {/* Luxury Portfolios */}
           <div className="space-y-4">
             <h4 className="text-white text-xs font-semibold uppercase tracking-[0.2em] font-sans">
-              Prime Markets
+              Areas We Serve
             </h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
-              <li className="text-amber-400 font-semibold">{realtorProfile.city} Premier</li>
-              <li>Manhattan & The Hamptons</li>
-              <li>Dubai Palm & Emirates Hills</li>
-              <li>Beverly Hills & Bel-Air</li>
-              <li>Lake Como & Costa Smeralda</li>
-              <li>London Mayfair & Kensington</li>
+              <li className="text-amber-400 font-semibold">{realtorProfile.city}</li>
+              {localAreas(realtorProfile).slice(1, 6).map(a => <li key={a.name}>{a.name}</li>)}
             </ul>
           </div>
 
           {/* Private Newsletter */}
           <div className="space-y-4">
             <h4 className="text-white text-xs font-semibold uppercase tracking-[0.2em] font-sans">
-              Private Dossier
+              Market Updates
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Receive confidential off-market briefings and quarterly luxury real estate market reports.
+              Get new listings and a monthly local market report in your inbox.
             </p>
 
             {subscribed ? (
@@ -190,7 +187,7 @@ export const Footer: React.FC = () => {
                     type="email"
                     value={newsletterEmail}
                     onChange={(e) => setNewsletterEmail(e.target.value)}
-                    placeholder="Enter private email"
+                    placeholder="Your email"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#141B2D] border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-[#D4AF37] transition-colors"
                   />
                   <button

@@ -8,33 +8,33 @@ export const WhyChooseUs: React.FC = () => {
   const pillars = [
     {
       icon: ShieldCheck,
-      title: 'Verified Title & Due Diligence',
-      desc: 'Every estate undergoes exhaustive legal scrutiny, architectural structural audits, and clear title deed verification.'
+      title: 'Pricing Backed by Data',
+      desc: 'Every list price and offer is based on recent sales nearby, not guesswork, so you buy and sell with confidence.'
     },
     {
       icon: Gem,
-      title: 'Off-Market Exclusivity',
-      desc: 'Direct access to sovereign private listings and trophy assets never marketed across public portals.'
+      title: 'Coming-Soon Listings',
+      desc: 'Hear about new and off-market homes early, before they show up on the big search sites.'
     },
     {
       icon: FileCheck,
-      title: 'Bespoke Legal & Escrow Counsel',
-      desc: 'Cross-border investment structuring, multi-currency escrow, and high-level tax optimization advisory.'
+      title: 'Negotiation That Pays',
+      desc: 'Offer strategy built on recent sales, so buyers don’t overpay and sellers don’t leave money on the table.'
     },
     {
       icon: DollarSign,
-      title: 'Institutional Valuations',
-      desc: 'Proprietary architectural pricing models ensuring fair acquisition value and solid capital appreciation.'
+      title: 'Free Home Valuation',
+      desc: 'A detailed comparative market analysis that shows what your home will realistically sell for today.'
     },
     {
       icon: Clock,
-      title: '24/7 Dedicated Concierge',
-      desc: 'Private helicopter transfers, security details, and personalized property onboarding protocols.'
+      title: 'Always Reachable',
+      desc: 'Calls and texts answered fast, evenings and weekends included, because good homes don’t wait.'
     },
     {
       icon: Users,
-      title: 'Global Advisory Network',
-      desc: 'Multilingual private client partners stationed across New York, London, Dubai, Geneva, and Tokyo.'
+      title: 'Trusted Local Network',
+      desc: 'Lenders, inspectors, stagers and contractors we know and trust, ready when you need them.'
     }
   ];
 
@@ -53,10 +53,10 @@ export const WhyChooseUs: React.FC = () => {
             <span>The {realtorProfile.name} Advantage</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-white leading-tight">
-            Why Discerning Clients Choose {realtorProfile.name}.
+            Why Clients Choose {realtorProfile.name}
           </h2>
           <p className="text-slate-400 text-sm sm:text-base mt-3 leading-relaxed font-light">
-            We bridge architectural connoisseurship with elite financial security, protecting and elevating our clients’ private real estate portfolios in {realtorProfile.city} and global prime markets.
+            Local knowledge, honest advice and a hands-on process that gets buyers and sellers to the closing table in {realtorProfile.city} and nearby.
           </p>
         </div>
 

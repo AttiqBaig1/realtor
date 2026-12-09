@@ -88,7 +88,7 @@ export const HeroSection: React.FC = () => {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-amber-500/30 text-amber-400 text-xs font-semibold uppercase tracking-[0.2em] mb-6 shadow-xl w-fit"
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>{realtorProfile.name} • Certified Luxury Specialist</span>
+          <span>{realtorProfile.name} • Licensed Realtor®</span>
         </motion.div>
 
         {/* Headlines */}
@@ -104,7 +104,7 @@ export const HeroSection: React.FC = () => {
               {getSeoHeadline()}
             </h1>
             <p className="text-slate-300 text-base sm:text-lg max-w-2xl mt-4 leading-relaxed font-light">
-              Represented by <strong>{realtorProfile.agentName}</strong> — providing high-touch residential acquisitions, bespoke marketing, and confidential private sales in {realtorProfile.city} and surrounding prime enclaves.
+              Represented by <strong>{realtorProfile.agentName}</strong> — helping buyers and sellers in {realtorProfile.city} and nearby neighborhoods with honest pricing, standout marketing and a smooth closing.
             </p>
 
             {/* Direct Realtor Verified NAP Trust Strip */}
@@ -177,8 +177,8 @@ export const HeroSection: React.FC = () => {
           <div className="flex items-center gap-2 mb-4">
             {[
               { label: 'Buy Property', value: 'Sale' as const },
-              { label: 'Rent Luxury Estate', value: 'Rent' as const },
-              { label: 'All Prime Holdings', value: 'all' as const }
+              { label: 'Rent a Home', value: 'Rent' as const },
+              { label: 'All Listings', value: 'all' as const }
             ].map(tab => (
               <button
                 key={tab.value}
@@ -226,13 +226,11 @@ export const HeroSection: React.FC = () => {
                   onChange={(e) => setSearchType(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500 appearance-none cursor-pointer"
                 >
-                  <option value="">All Categories</option>
-                  <option value="Penthouse">Sky Penthouses</option>
-                  <option value="Villa">Waterfront & Vineyard Villas</option>
-                  <option value="Mansion">Promontory Mansions</option>
-                  <option value="Island">Private Estates</option>
-                  <option value="Estate">Architectural Residences</option>
-                  <option value="Chalet">Alpine & Modern Chalets</option>
+                  <option value="">All Home Types</option>
+                  <option value="House">Single-Family Homes</option>
+                  <option value="Condo">Condos</option>
+                  <option value="Townhouse">Townhomes</option>
+                  <option value="Estate">Luxury Estates</option>
                 </select>
                 <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5 pointer-events-none" />
               </div>

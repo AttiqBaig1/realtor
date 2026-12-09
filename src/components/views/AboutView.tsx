@@ -8,22 +8,22 @@ export const AboutView: React.FC = () => {
 
   const leadership = [
     {
-      name: 'Alexander Sterling',
-      role: 'Founder & Chief Executive Officer',
-      image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-      bio: '25+ years spearheading landmark prime real estate transactions exceeding $3B across North America and Europe.'
+      name: realtorProfile.agentName || realtorProfile.name,
+      role: realtorProfile.title || 'Broker & Realtor',
+      image: realtorProfile.avatar,
+      bio: realtorProfile.bio || `Helping buyers and sellers across ${realtorProfile.city} with honest advice and strong negotiation.`
     },
     {
-      name: 'Sophia Al-Maktoum Vance',
-      role: 'Managing Partner - Middle East & Asia',
+      name: 'Emily Carter',
+      role: 'Buyer’s Agent',
       image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
-      bio: 'Advising sovereign wealth funds and royal family offices on trophy asset acquisition and ultra-luxury developments.'
+      bio: 'Finds the right home for first-time buyers, growing families and relocating clients, and books showings fast.'
     },
     {
-      name: 'Henri de Montmirail',
-      role: 'Head of European Estates & Historic Palazzos',
+      name: 'Daniel Brooks',
+      role: 'Listing & Marketing Coordinator',
       image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-      bio: 'Specialist in heritage preservation, Mediterranean vineyard estates, and Swiss alpine chalet portfolios.'
+      bio: 'Runs photography, video tours, open houses and paperwork so every listing launches on time and closes cleanly.'
     }
   ];
 
@@ -35,13 +35,13 @@ export const AboutView: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 text-[#D4AF37] font-bold text-xs uppercase tracking-[0.25em]">
             <Sparkles className="w-4 h-4" />
-            <span>Heritage & Connoisseurship</span>
+            <span>About {realtorProfile.name}</span>
           </div>
           <h1 className="text-4xl sm:text-6xl font-serif font-bold text-white leading-tight">
-            The Sovereign Standard in Ultra-Prime Real Estate
+            Your Local Real Estate Team in {realtorProfile.city.split(',')[0]}
           </h1>
           <p className="text-slate-300 text-base sm:text-lg leading-relaxed font-light">
-            Founded with a singular mission: to represent the world's most distinguished architectural estates with consummate discretion, intellectual rigor, and bespoke financial stewardship.
+            We help families buy, sell and invest across {realtorProfile.city} with clear advice, sharp marketing and steady negotiation from first call to closing day.
           </p>
         </div>
 
@@ -60,16 +60,16 @@ export const AboutView: React.FC = () => {
             </div>
             <div className="flex gap-6 sm:gap-12">
               <div>
-                <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D4AF37] block">$4.8B+</span>
+                <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D4AF37] block">{realtorProfile.salesVolume || '$380M+'}</span>
                 <span className="text-xs text-slate-300">Closed Volume</span>
               </div>
               <div>
-                <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D4AF37] block">18+</span>
-                <span className="text-xs text-slate-300">Global Prime Desks</span>
+                <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D4AF37] block">{realtorProfile.reviewCount || 150}+</span>
+                <span className="text-xs text-slate-300">5-Star Reviews</span>
               </div>
               <div>
                 <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D4AF37] block">100%</span>
-                <span className="text-xs text-slate-300">Discretion Adherence</span>
+                <span className="text-xs text-slate-300">Local Focus</span>
               </div>
             </div>
           </div>
@@ -81,9 +81,9 @@ export const AboutView: React.FC = () => {
             <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center">
               <Shield className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-serif font-bold text-white">Absolute Discretion</h3>
+            <h3 className="text-xl font-serif font-bold text-white">Straight Answers</h3>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-light">
-              We operate under institutional-grade non-disclosure protocols. Client identities, portfolio balances, and transaction dynamics remain strictly confidential.
+              Honest pricing advice backed by real comps, even when it isn’t what you hoped to hear. You always know where your deal stands.
             </p>
           </div>
 
@@ -91,9 +91,9 @@ export const AboutView: React.FC = () => {
             <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center">
               <Building className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-serif font-bold text-white">Architectural Connoisseurship</h3>
+            <h3 className="text-xl font-serif font-bold text-white">Local Market Knowledge</h3>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-light">
-              We exclusively represent properties that exemplify master craftsmanship, world-class provenance, and irreplaceable geographic positioning.
+              Street-by-street knowledge of schools, commutes, new construction and what homes really sell for across {realtorProfile.city}.
             </p>
           </div>
 
@@ -101,9 +101,9 @@ export const AboutView: React.FC = () => {
             <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center">
               <Globe className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-serif font-bold text-white">Global Capital Reach</h3>
+            <h3 className="text-xl font-serif font-bold text-white">Smooth Closings</h3>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-light">
-              Seamlessly facilitating multi-currency escrow, international legal compliance, and tax structuring for clients worldwide.
+              A trusted team of lenders, inspectors, contractors and title partners keeps every step on schedule from offer to keys.
             </p>
           </div>
         </div>
@@ -112,10 +112,10 @@ export const AboutView: React.FC = () => {
         <div className="space-y-12">
           <div className="text-center max-w-2xl mx-auto">
             <span className="text-xs uppercase text-[#D4AF37] font-bold tracking-widest block mb-1">
-              Leadership & Advisory
+              Meet the Team
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white">
-              Senior Managing Partners
+              The People Behind Your Move
             </h2>
           </div>
 
@@ -142,10 +142,10 @@ export const AboutView: React.FC = () => {
         {/* Bottom CTA */}
         <div className="p-10 sm:p-16 rounded-3xl bg-gradient-to-br from-[#141B2D] to-slate-950 border border-slate-800 text-white text-center space-y-6 shadow-2xl">
           <h2 className="text-3xl sm:text-4xl font-serif font-bold">
-            Looking to Acquire or Liquidate a Sovereign Asset?
+            Thinking About Buying or Selling?
           </h2>
           <p className="text-slate-300 text-sm max-w-xl mx-auto leading-relaxed">
-            Our Senior Partners are available for confidential consultations at your family office or private residence.
+            Book a free, no-pressure consultation. We’ll talk timing, budget and what homes like yours are selling for right now.
           </p>
           <button
             onClick={() => openBookingModal()}

@@ -17,13 +17,13 @@ export const WishlistView: React.FC = () => {
           </div>
           <h2 className="text-3xl font-serif font-bold text-white">Your Private Dossier is Empty</h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Bookmark your preferred trophy estates across the portfolio for private review or confidential sharing with your family office.
+            Save the homes you like, compare them side by side and share your shortlist when you’re ready to book showings.
           </p>
           <button
             onClick={() => setCurrentPage('properties')}
             className="px-6 py-3 rounded-xl bg-[#D4AF37] text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-[#D4AF37]/20"
           >
-            Explore Sovereign Residences
+            Browse Homes for Sale
           </button>
         </div>
       </div>

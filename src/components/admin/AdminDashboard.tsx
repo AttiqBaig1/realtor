@@ -110,7 +110,7 @@ export const AdminDashboard: React.FC = () => {
     addTestimonial({
       clientName: newClientName,
       role: newClientRole || 'Private Principal',
-      location: newClientLoc || 'Global Enclave',
+      location: newClientLoc || 'Local',
       photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
       review: newClientReview,
       rating: newClientRating
@@ -731,7 +731,7 @@ export const AdminDashboard: React.FC = () => {
                     <option value="USD">USD ($) - United States Dollar</option>
                     <option value="EUR">EUR (€) - Eurozone</option>
                     <option value="GBP">GBP (£) - British Pound</option>
-                    <option value="AED">AED (AED) - UAE Dirham</option>
+                    <option value="CAD">CAD (CA$) - Canadian Dollar</option>
                     <option value="CHF">CHF (CHF) - Swiss Franc</option>
                   </select>
                 </div>
@@ -805,7 +805,7 @@ export const AdminDashboard: React.FC = () => {
               />
               <input
                 type="text"
-                placeholder="Location (e.g. Geneva, Switzerland)"
+                placeholder="Location (e.g. Austin, TX)"
                 value={newClientLoc}
                 onChange={e => setNewClientLoc(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"

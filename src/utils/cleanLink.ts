@@ -24,8 +24,9 @@ const GENERIC = new Set([
   'homes', 'home', 'house', 'houses', 'property', 'properties', 'luxury', 'top', 'best', 'rated', 'star', '5',
   'five', 'professional', 'premier', 'local', 'buyers', 'buyer', 's', 'listing', 'seller', 'sellers', 'team',
   'expert', 'experts', 'specialist', 'in', 'near', 'me', 'the', 'and', 'for', 'demo', 'agency',
+  'mortgage', 'mortgages', 'lender', 'lending', 'loan', 'loans', 'advisor', 'no1', 'trusted',
 ]);
-const PLAIN_KEYWORDS = new Set(['realtor', 'realtors', 'realty', 'real estate', 'real estate agent', 'homes', 'demo', 'agent']);
+const PLAIN_KEYWORDS = new Set(['mortgage broker', 'mortgage', 'mortgage brokers', 'realtor', 'realtors', 'realty', 'real estate', 'real estate agent', 'homes', 'demo', 'agent']);
 
 // ------------------------------------------------------------- city index
 type CityHit = { slug: string; st: string; name: string };
@@ -83,6 +84,20 @@ export const H1_OPTIONS: { label: string; slug: string }[] = [
   { label: 'Best Real Estate Agent', slug: 'best-real-estate-agent' },
 ];
 
+/** H1 choices for a mortgage broker demo. */
+export const MORTGAGE_H1_OPTIONS: { label: string; slug: string }[] = [
+  { label: 'Top-Rated Mortgage Broker', slug: '' },
+  { label: '5-Star Mortgage Broker', slug: '5-star-mortgage-broker' },
+  { label: '#1 Mortgage Broker', slug: 'no1-mortgage-broker' },
+  { label: 'Trusted Local Mortgage Broker', slug: 'trusted-local-mortgage-broker' },
+  { label: 'Best Mortgage Broker', slug: 'best-mortgage-broker' },
+  { label: 'Expert Mortgage Advisor', slug: 'expert-mortgage-advisor' },
+];
+
+export type SiteType = 'realtor' | 'mortgage';
+/** Mortgage demo paths start with this token: /mb-apex-mortgage-toronto-4165550100 */
+const MORTGAGE_PREFIX = 'mb';
+
 // ------------------------------------------------------------- parse
 function stateNames(): [string, string][] { return STATE_NAMES_LIST; }
 function stateFullName(code: string): string {
@@ -91,6 +106,7 @@ function stateFullName(code: string): string {
   return full;
 }
 export interface CleanLinkData {
+  type?: SiteType;
   name?: string; city: string; keyword?: string; phone?: string; agentName?: string;
   email?: string; whatsapp?: string; salesVolume?: string; experienceYears?: string; generic: boolean;
 }
@@ -102,9 +118,14 @@ export function parseCleanLink(pathname: string, search = ''): CleanLinkData | n
   let tokens = slugify(seg).split('-').filter(Boolean);
   if (!tokens.length) return null;
 
+  // mortgage broker demo: /mb-... or a plain /mortgage-broker-toronto
+  let type: SiteType = 'realtor';
+  if (tokens[0] === MORTGAGE_PREFIX && tokens.length > 1) { type = 'mortgage'; tokens = tokens.slice(1); }
+  else if (tokens[0] === 'mortgage' && tokens.length > 1) type = 'mortgage';
+
   // H1 style at the start: /5-star-realtor-vance-realty-paso-robles-8052389900
   let h1: string | undefined;
-  for (const o of H1_OPTIONS) {
+  for (const o of type === 'mortgage' ? MORTGAGE_H1_OPTIONS : H1_OPTIONS) {
     if (!o.slug) continue;
     const pre = o.slug.split('-');
     if (tokens.length > pre.length && pre.every((t, i) => tokens[i] === t)) { h1 = o.label; tokens = tokens.slice(pre.length); break; }
@@ -159,7 +180,7 @@ export function parseCleanLink(pathname: string, search = ''): CleanLinkData | n
   }
 
   const generic = rest.every(t => GENERIC.has(t));
-  const out: CleanLinkData = { city: cityName, generic };
+  const out: CleanLinkData = { type, city: cityName, generic };
   if (rest.length) {
     if (generic) {
       const kw = rest.join(' ');
@@ -194,6 +215,27 @@ const fmtPhone = (p: string) => {
 /** Merges clean-link data into a full profile. */
 export function profileFromCleanLink(d: CleanLinkData, base: RealtorProfile): RealtorProfile {
   const cityShort = d.city.split(',')[0].trim();
+  if (d.type === 'mortgage') {
+    const mName = d.name || `${cityShort} Mortgage Group`;
+    const mPhone = d.phone ? fmtPhone(d.phone) : base.phone;
+    return {
+      ...base,
+      siteType: 'mortgage',
+      name: mName,
+      agentName: d.agentName || mName,
+      city: d.city,
+      address: `Financial District, ${d.city}`,
+      phone: mPhone,
+      email: d.email || `hello@${mName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+      whatsapp: (d.whatsapp || (d.phone ? mPhone : base.whatsapp)).replace(/[^0-9+]/g, ''),
+      primaryKeyword: d.keyword && !PLAIN_KEYWORDS.has(d.keyword.toLowerCase()) ? d.keyword : 'Top-Rated Mortgage Broker',
+      salesVolume: d.salesVolume || '$420M+',
+      experienceYears: d.experienceYears || '15+ Years',
+      title: 'Licensed Mortgage Broker',
+      bio: `${d.agentName || mName} shops dozens of lenders to find ${cityShort} homebuyers and homeowners the right mortgage at the best available rate.`,
+      isCustomDemo: true,
+    };
+  }
   const name = d.name || `${cityShort} Premier Realty`;
   const phone = d.phone ? fmtPhone(d.phone) : base.phone;
   return {
@@ -289,7 +331,7 @@ export function buildCleanLink(inp: CleanLinkInput, origin = SITE_ORIGIN, phoneI
 }
 
 /** The simple dashboard link: [h1-style-]name-city[-st]-phone. No query string. */
-export function buildSimpleLink(inp: { name: string; address: string; phone?: string; h1?: string }, origin = SITE_ORIGIN): string {
+export function buildSimpleLink(inp: { name: string; address: string; phone?: string; h1?: string; type?: SiteType }, origin = SITE_ORIGIN): string {
   const { city, st } = cityFromText(undefined, inp.address);
   const citySlug = slugify(city);
   const nameSlug = slugify(inp.name || '');
@@ -298,8 +340,10 @@ export function buildSimpleLink(inp: { name: string; address: string; phone?: st
   const d0 = (inp.phone || '').replace(/\D/g, '');
   const d = d0.length === 11 && d0[0] === '1' ? d0.slice(1) : d0;
   if (d.length === 10) slug += `-${d}`;
-  const pre = H1_OPTIONS.find(o => o.label === inp.h1)?.slug;
+  const mortgage = inp.type === 'mortgage';
+  const pre = (mortgage ? MORTGAGE_H1_OPTIONS : H1_OPTIONS).find(o => o.label === inp.h1)?.slug;
   if (pre) slug = `${pre}-${slug}`;
+  if (mortgage) slug = `${MORTGAGE_PREFIX}-${slug}`;
   return `${origin.replace(/\/$/, '')}/${slug}`;
 }
 

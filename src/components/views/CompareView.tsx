@@ -89,7 +89,7 @@ export const CompareView: React.FC = () => {
               Trophy Estate Comparison Matrix
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Comparing {compareList.length} of 4 maximum sovereign holdings.
+              Comparing {compareList.length} of 4 homes.
             </p>
           </div>
 
