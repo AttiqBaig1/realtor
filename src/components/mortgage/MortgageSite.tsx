@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Landmark, Home, RefreshCw, ShieldCheck, Flag, KeyRound, Briefcase, PiggyBank, Clock, FileText,
-  Phone, Mail, MapPin, Star, ChevronDown, CheckCircle2, Menu, X, Calculator, ArrowRight,
+  Phone, Mail, MapPin, Star, ChevronDown, CheckCircle2, Menu, X, Calculator, ArrowRight, Map as MapIcon,
 } from 'lucide-react';
 import { useRealEstate } from '../../context/RealEstateContext';
 import { marketFor } from '../../data/localMarket';
-import { FALLBACK_HERO, MORTGAGE_PHOTOS as P, MPHOTO, mortgageCopy, mortgageReviews, type IconKey } from './mortgageContent';
+import { FALLBACK_HERO, MORTGAGE_PHOTOS as P, MPHOTO, mortgageCopy, type IconKey } from './mortgageContent';
+import { driveMinutes, loadLocalGeo, type LocalGeo } from '../../data/geo';
 
 const ICONS: Record<IconKey, React.FC<{ className?: string }>> = {
   home: Home, refresh: RefreshCw, shield: ShieldCheck, flag: Flag, key: KeyRound, briefcase: Briefcase, piggy: PiggyBank, clock: Clock, file: FileText,
@@ -14,8 +15,8 @@ const GOLD = '#D4AF37';
 const money = (n: number, cur: string) => `${cur}${Math.round(n).toLocaleString('en-US')}`;
 const telHref = (p: string) => `tel:${p.replace(/[^0-9+]/g, '')}`;
 
-const Img: React.FC<{ id: string; w?: number; alt: string; className?: string }> = ({ id, w = 1200, alt, className }) => (
-  <img src={MPHOTO(id, w)} alt={alt} className={className} loading="lazy"
+const Img: React.FC<{ id: string; w?: number; alt: string; className?: string; eager?: boolean }> = ({ id, w = 1200, alt, className, eager }) => (
+  <img src={MPHOTO(id, w)} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'}
     onError={e => { const el = e.currentTarget; if (el.src !== FALLBACK_HERO) el.src = FALLBACK_HERO; }} />
 );
 
@@ -70,26 +71,76 @@ const Slider: React.FC<{ label: string; value: string; min: number; max: number;
     </div>
   );
 
+// ------------------------------------------------------------------ SEO head (same model as the landing engine)
+function setMeta(attr: 'name' | 'property', key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
+  el.content = content;
+}
+function setJsonLd(id: string, data: object) {
+  let el = document.getElementById(id) as HTMLScriptElement | null;
+  if (!el) { el = document.createElement('script'); el.type = 'application/ld+json'; el.id = id; document.head.appendChild(el); }
+  el.textContent = JSON.stringify(data);
+}
+
+const Eyebrow: React.FC<{ icon: React.FC<{ className?: string }>; children: React.ReactNode; center?: boolean }> = ({ icon: I, children, center }) => (
+  <div className={`flex items-center gap-2 text-[#D4AF37] text-xs font-semibold tracking-[0.14em] uppercase mb-4 ${center ? 'justify-center' : ''}`}>
+    <I className="w-3.5 h-3.5" />{children}
+  </div>
+);
+
 // ------------------------------------------------------------------ page
 export const MortgageSite: React.FC = () => {
   const { realtorProfile: rp, addLead, showToast } = useRealEstate();
   const m = marketFor(rp);
-  const c = mortgageCopy(m.st);
-  const cityShort = m.city;
-  const cityFull = rp.city;
-  const reviews = mortgageReviews(cityShort, m.nearby, rp.agentName || rp.name, c.isCA);
+  const city = m.city;
+  const st = m.st;
+  const where = st ? `${city}, ${st}` : city;
+  const [geo, setGeo] = useState<LocalGeo | null>(null);
+  useEffect(() => { let on = true; loadLocalGeo(city, st).then(g => { if (on) setGeo(g); }).catch(() => {}); return () => { on = false; }; }, [city, st]);
+  const region = geo?.region || (st ? (m.isCA ? 'the surrounding area' : 'the surrounding area') : 'the surrounding area');
+  const c = mortgageCopy(city, st, region);
+  const kw = rp.primaryKeyword || 'Top-Rated Mortgage Broker';
+  const first = (rp.agentName || rp.name).split(' ')[0];
   const calc = useMortgageMath(c.isCA);
   const [menu, setMenu] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
-  const [lead, setLead] = useState({ name: '', phone: '', email: '', goal: c.isCA ? 'Buying a home' : 'Buying a home', timeline: 'Next 3 months' });
+  const [lead, setLead] = useState({ name: '', phone: '', email: '', goal: 'Buying a home', timeline: 'Next 3 months' });
   const [sent, setSent] = useState(false);
   const goals = c.isCA ? ['Buying a home', 'Renewing my mortgage', 'Refinancing', 'First-time buyer', 'Self-employed / new to Canada']
                        : ['Buying a home', 'Refinancing', 'Cash-out refinance', 'First-time buyer', 'VA loan', 'Self-employed'];
+  const areas = geo?.areas || [];
 
+  // title, meta, geo tags and schema, like the landing engine
   useEffect(() => {
-    document.title = `${rp.primaryKeyword} in ${cityFull} | ${rp.name}`;
+    const desc = `${rp.name} — ${kw} in ${where}. ${c.hook}. ${c.heroSub}`.slice(0, 157);
+    document.title = `${rp.name} | ${kw} in ${where} | ${c.tagline}`;
     document.documentElement.classList.add('dark');
-  }, [rp.primaryKeyword, cityFull, rp.name]);
+    setMeta('name', 'description', desc);
+    setMeta('name', 'keywords', [`mortgage broker ${city} ${st}`, 'mortgage broker near me', `${c.firstService.toLowerCase()} ${city}`, `mortgage rates ${city}`,
+      c.isCA ? `mortgage renewal ${city}` : `fha loans ${city}`, `refinance ${city}`, `mortgage broker ${region}`].join(', '));
+    setMeta('name', 'geo.region', `${c.isCA ? 'CA' : 'US'}-${st}`);
+    setMeta('name', 'geo.placename', city);
+    if (geo) { setMeta('name', 'geo.position', `${geo.lat};${geo.lon}`); setMeta('name', 'ICBM', `${geo.lat}, ${geo.lon}`); }
+    setMeta('property', 'og:title', `${rp.name} — ${kw} in ${where}`);
+    setMeta('property', 'og:description', desc);
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:image', MPHOTO(P.hero, 1200));
+    const tel = '+' + rp.phone.replace(/\D/g, '');
+    setJsonLd('ld-business', {
+      '@context': 'https://schema.org', '@type': ['FinancialService', 'LocalBusiness'], name: rp.name, description: c.heroSub,
+      telephone: tel, email: rp.email, url: window.location.href, image: MPHOTO(P.hero, 1200), priceRange: '$$',
+      address: { '@type': 'PostalAddress', streetAddress: rp.address.split(',')[0], addressLocality: city, addressRegion: st, addressCountry: c.isCA ? 'CA' : 'US' },
+      ...(geo ? { geo: { '@type': 'GeoCoordinates', latitude: geo.lat, longitude: geo.lon } } : {}),
+      areaServed: [{ '@type': 'City', name: city }, ...areas.map(a => ({ '@type': 'City', name: a.city }))],
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: (rp.rating || 4.9).toFixed(1), reviewCount: String(rp.reviewCount || 127), bestRating: '5' },
+      hasOfferCatalog: { '@type': 'OfferCatalog', name: `${kw} Services`, itemListElement: c.programs.map(p => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: `${p.title} in ${city}` } })) },
+    });
+    setJsonLd('ld-faq', {
+      '@context': 'https://schema.org', '@type': 'FAQPage',
+      mainEntity: c.faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    });
+  }, [rp.name, rp.phone, rp.email, rp.address, rp.rating, rp.reviewCount, kw, where, city, st, region, geo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (id: string) => { setMenu(false); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const submit = (e: React.FormEvent) => {
@@ -97,18 +148,19 @@ export const MortgageSite: React.FC = () => {
     if (!lead.name.trim() || !lead.phone.trim()) { showToast('Please add your name and phone number.', 'error'); return; }
     addLead({ type: 'contact', name: lead.name, email: lead.email, phone: lead.phone, message: `[Mortgage] ${lead.goal} · ${lead.timeline}` });
     setSent(true);
-    showToast(`Thanks ${lead.name.split(' ')[0]}! ${rp.agentName.split(' ')[0]} will call you shortly.`);
+    showToast(`Thanks ${lead.name.split(' ')[0]}! ${first} will call you shortly.`);
   };
 
-  const nav = [['programs', 'Loan options'], ['calculator', 'Calculator'], ['process', 'How it works'], ['reviews', 'Reviews'], ['faq', 'FAQ']];
+  const nav = [['programs', 'Loan options'], ['calculator', 'Calculator'], ['service-areas', 'Service areas'], ['reviews', 'Reviews'], ['faq', 'FAQ']];
   const { r } = calc;
   const cur = m.cur;
+  const h2 = 'font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight';
 
   const leadForm = (compact?: boolean) => sent ? (
     <div className="text-center py-8 space-y-3">
       <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-400" />
       <h3 className="font-serif text-2xl text-white">Request received</h3>
-      <p className="text-slate-300 text-sm">{rp.agentName} will call you at {lead.phone}, usually within one business hour.</p>
+      <p className="text-slate-300 text-sm">{first} will call you at {lead.phone}, usually within one business hour.</p>
     </div>
   ) : (
     <form onSubmit={submit} className="space-y-3">
@@ -126,7 +178,7 @@ export const MortgageSite: React.FC = () => {
         )}
       </div>
       <button type="submit" className="w-full py-3.5 rounded-xl font-semibold text-slate-950 bg-[#D4AF37] hover:bg-[#e3c158] transition-colors flex items-center justify-center gap-2">
-        {c.isCA ? 'Get my pre-approval' : 'Get pre-approved'} <ArrowRight className="w-4 h-4" />
+        Get pre-approved in {city} <ArrowRight className="w-4 h-4" />
       </button>
       <p className="text-[11px] text-slate-500 text-center">No obligation. Starting a conversation does not affect your credit score.</p>
     </form>
@@ -141,15 +193,15 @@ export const MortgageSite: React.FC = () => {
       {/* ---------------- header */}
       <header className="fixed top-0 inset-x-0 z-40 bg-[#0B0F19]/85 backdrop-blur-md border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-3 min-w-0 text-left">
+          <a href="#top" onClick={e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex items-center gap-3 min-w-0 text-left">
             <span className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/40 grid place-items-center shrink-0"><Landmark className="w-5 h-5 text-[#D4AF37]" /></span>
             <span className="min-w-0">
               <span className="block font-serif font-bold text-white text-base sm:text-lg truncate">{rp.name}</span>
-              <span className="block text-[11px] text-[#D4AF37] truncate">Mortgage Broker · {cityFull}</span>
+              <span className="block text-[11px] text-[#D4AF37] truncate">Mortgage Broker · {where}</span>
             </span>
-          </button>
-          <nav className="hidden lg:flex items-center gap-7 text-sm text-slate-300">
-            {nav.map(([id, l]) => <button key={id} onClick={() => go(id)} className="hover:text-white transition-colors">{l}</button>)}
+          </a>
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-7 text-sm text-slate-300">
+            {nav.map(([id, l]) => <a key={id} href={`#${id}`} onClick={e => { e.preventDefault(); go(id); }} className="hover:text-white transition-colors">{l}</a>)}
           </nav>
           <div className="flex items-center gap-2">
             <a href={telHref(rp.phone)} className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D4AF37] text-slate-950 text-sm font-semibold hover:bg-[#e3c158]">
@@ -165,39 +217,52 @@ export const MortgageSite: React.FC = () => {
         )}
       </header>
 
+      <main id="top">
       {/* ---------------- hero */}
-      <section className="relative min-h-[100svh] flex items-center pt-24 pb-16 overflow-hidden">
+      <section id="hero" aria-label={`${kw} in ${where}`} className="relative min-h-[100svh] flex items-center pt-24 pb-16 overflow-hidden">
         <div className="absolute inset-0">
-          <Img id={P.hero} w={2000} alt={`Home financed through ${rp.name}`} className="w-full h-full object-cover" />
+          <Img id={P.hero} w={2000} alt={`${rp.name} — ${kw} in ${where}`} className="w-full h-full object-cover" eager />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F19]/95 via-[#0B0F19]/70 to-[#0B0F19]/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F19] via-transparent to-transparent" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center w-full">
           <div className="lg:col-span-7 space-y-6">
+            <nav aria-label="Breadcrumb" className="text-xs text-slate-400">
+              <ol className="flex flex-wrap items-center gap-1.5">
+                <li><a href="#top" className="hover:text-white">Home</a></li><li aria-hidden="true">/</li>
+                <li><a href="#programs" className="hover:text-white">Mortgage Broker</a></li><li aria-hidden="true">/</li>
+                <li aria-current="page" className="text-slate-200">{where}</li>
+              </ol>
+            </nav>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5" /> {c.license}
+              <ShieldCheck className="w-3.5 h-3.5" /> {c.tagline} · {c.license}
             </div>
             <h1 id="main-local-seo-h1" className="font-serif font-bold text-white text-4xl sm:text-5xl lg:text-6xl leading-[1.1] tracking-tight">
-              {rp.primaryKeyword} in <span className="gold-gradient-text">{cityFull}</span>
+              <span className="block">{kw}</span>
+              <span className="block">in <span className="gold-gradient-text">{where}</span></span>
             </h1>
-            <p className="text-slate-300 text-lg max-w-xl leading-relaxed">{c.hook}</p>
+            <p className="text-[#D4AF37] text-lg font-semibold">{c.hook}</p>
+            <p className="text-slate-300 text-lg max-w-xl leading-relaxed">{c.heroSub}</p>
             <div className="flex flex-wrap gap-3">
               <button onClick={() => go('apply')} className="px-6 py-3.5 rounded-xl bg-[#D4AF37] text-slate-950 font-semibold hover:bg-[#e3c158] flex items-center gap-2">
                 Get pre-approved <ArrowRight className="w-4 h-4" />
               </button>
-              <button onClick={() => go('calculator')} className="px-6 py-3.5 rounded-xl border border-slate-600 text-white font-semibold hover:border-[#D4AF37] flex items-center gap-2">
-                <Calculator className="w-4 h-4" /> Estimate my payment
-              </button>
+              <a href={telHref(rp.phone)} className="px-6 py-3.5 rounded-xl border border-slate-600 text-white font-semibold hover:border-[#D4AF37] flex items-center gap-2 bg-white/5">
+                <Phone className="w-4 h-4 text-[#D4AF37]" /> {rp.phone}
+              </a>
             </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-sm text-slate-300">
-              <span className="flex items-center gap-1.5"><span className="flex text-[#D4AF37]">{[0, 1, 2, 3, 4].map(i => <Star key={i} className="w-4 h-4 fill-current" />)}</span> {rp.rating?.toFixed(1) || '5.0'} from {rp.reviewCount || 150}+ reviews</span>
+            <ul className="flex flex-wrap gap-2 pt-2" aria-label="Why choose us">
+              {c.badges.map(b => <li key={b} className="flex items-center gap-1.5 text-xs text-slate-200 bg-slate-900/70 border border-slate-700 rounded-full px-3 py-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />{b}</li>)}
+            </ul>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-300">
+              <span className="flex items-center gap-1.5"><span className="flex text-[#D4AF37]">{[0, 1, 2, 3, 4].map(i => <Star key={i} className="w-4 h-4 fill-current" />)}</span> {(rp.rating || 4.9).toFixed(1)} from {rp.reviewCount || 127}+ {city} reviews</span>
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-[#D4AF37]" /> {rp.address}</span>
             </div>
           </div>
           <div id="apply-hero" className="lg:col-span-5">
             <div className="rounded-3xl bg-[#141B2D]/95 backdrop-blur border border-slate-700/70 p-6 sm:p-7 shadow-2xl">
-              <h2 className="font-serif text-2xl text-white">See what you qualify for</h2>
-              <p className="text-sm text-slate-400 mt-1 mb-5">Takes 30 seconds. {rp.agentName.split(' ')[0]} calls you back with real options.</p>
+              <h2 className="font-serif text-2xl text-white">Get a Free Rate Quote in {city}</h2>
+              <p className="text-sm text-slate-400 mt-1 mb-5">Takes 30 seconds. {first} calls you back with real options from {c.lenderCount} lenders.</p>
               {leadForm(true)}
             </div>
           </div>
@@ -205,33 +270,34 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- trust numbers */}
-      <section className="border-y border-slate-800 bg-[#0F1524]">
+      <section aria-label="Results" className="border-y border-slate-800 bg-[#0F1524]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
-          {[[c.lenderCount, c.lenderLine], [rp.salesVolume || '$420M+', 'In mortgages funded'], [rp.experienceYears || '15+ Years', `Helping ${cityShort} borrowers`], ['24 hrs', 'Typical pre-approval turnaround']].map(([n, l]) => (
+          {[[c.lenderCount, c.lenderLine], [rp.salesVolume || '$420M+', `In ${city} mortgages funded`], [rp.experienceYears || '15+ Years', `Serving ${region === 'the surrounding area' ? city : region}`], ['24 hr', 'Pre-approvals']].map(([n, l]) => (
             <div key={l}><div className="font-serif text-3xl text-[#D4AF37]">{n}</div><div className="text-sm text-slate-400 mt-1">{l}</div></div>
           ))}
         </div>
       </section>
 
       {/* ---------------- programs */}
-      <section id="programs" className="py-24 scroll-mt-20">
+      <section id="programs" aria-label="Mortgage services" className="py-24 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-12">
-            <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight">Mortgage options for every move</h2>
-            <p className="text-slate-400 mt-3">Whether you’re buying your first home in {cityShort} or {c.isCA ? 'renewing' : 'refinancing'} the one you have, we find the lender that fits.</p>
+          <div className="max-w-3xl mb-12">
+            <Eyebrow icon={Landmark}>Our Services Near {where}</Eyebrow>
+            <h2 className={h2}>{c.firstService} &amp; More in {region === 'the surrounding area' ? where : region}</h2>
+            <p className="text-slate-400 mt-4 leading-relaxed">Every loan option explained plainly, for buyers and homeowners across <strong className="text-slate-200">{city}</strong> and {region}.</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {c.programs.map(p => {
               const I = ICONS[p.icon];
               return (
-                <div key={p.title} className="p-7 rounded-3xl bg-[#141B2D] border border-slate-800 hover:border-[#D4AF37]/40 transition-colors">
+                <article key={p.title} className="p-7 rounded-3xl bg-[#141B2D] border border-slate-800 hover:border-[#D4AF37]/40 transition-colors">
                   <div className="flex items-center justify-between mb-5">
                     <span className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37] grid place-items-center"><I className="w-6 h-6" /></span>
                     <span className="text-xs text-slate-400 border border-slate-700 rounded-full px-2.5 py-1">{p.tag}</span>
                   </div>
-                  <h3 className="font-serif text-xl text-white">{p.title}</h3>
+                  <h3 className="font-serif text-xl text-white">{p.title} in {city}</h3>
                   <p className="text-sm text-slate-400 mt-2 leading-relaxed">{p.body}</p>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -239,11 +305,14 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- calculator */}
-      <section id="calculator" className="py-24 bg-[#0F1524] border-y border-slate-800 scroll-mt-20">
+      <section id="calculator" aria-label={`${city} mortgage calculator`} className="py-24 bg-[#0F1524] border-y border-slate-800 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-start">
           <div>
-            <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight">What would my payment be?</h2>
-            <p className="text-slate-400 mt-3 mb-8">{c.isCA ? 'Canadian mortgage math: semi-annual compounding, minimum down payment rules and CMHC insurance included.' : 'Principal, interest, estimated property tax, homeowners insurance and PMI in one number.'}</p>
+            <Eyebrow icon={Calculator}>Mortgage Calculator</Eyebrow>
+            <h2 className={h2}>{city} Mortgage Payment Calculator</h2>
+            <p className="text-slate-400 mt-3 mb-8 leading-relaxed">{c.isCA
+              ? `See your monthly payment on a home in ${city} with Canadian mortgage math: semi-annual compounding, minimum down payment rules, CMHC insurance and the stress test.`
+              : `See your monthly payment on a home in ${city}: principal, interest, estimated ${st} property tax, homeowners insurance and PMI in one number.`}</p>
             <div className="space-y-6 rounded-3xl bg-[#141B2D] border border-slate-800 p-6 sm:p-8">
               <Slider id="c-price" label="Home price" value={money(calc.price, cur)} min={100000} max={2500000} step={5000} v={calc.price} on={calc.setPrice} />
               <Slider id="c-down" label={`Down payment (${calc.downPct}%)`} value={money(r.down, cur)} min={c.isCA ? 5 : 0} max={50} step={1} v={calc.downPct} on={calc.setDownPct} />
@@ -281,24 +350,25 @@ export const MortgageSite: React.FC = () => {
                 ? <div className="flex justify-between pb-1"><dt className="text-slate-400">Stress test payment at {r.qualRate.toFixed(2)}%</dt><dd className="text-white">{money(r.qualPay, cur)}</dd></div>
                 : <div className="flex justify-between pb-1"><dt className="text-slate-400">Total interest over {calc.years} years</dt><dd className="text-white">{money(r.interest, cur)}</dd></div>}
             </dl>
-            <button onClick={() => go('apply')} className="mt-7 w-full py-3.5 rounded-xl bg-[#D4AF37] text-slate-950 font-semibold hover:bg-[#e3c158]">Lock in a real rate quote</button>
+            <button onClick={() => go('apply')} className="mt-7 w-full py-3.5 rounded-xl bg-[#D4AF37] text-slate-950 font-semibold hover:bg-[#e3c158]">Get a real {city} rate quote</button>
             <p className="text-[11px] text-slate-500 mt-3">Estimate only. Your actual rate and payment depend on credit, income, property and lender approval.</p>
           </div>
         </div>
       </section>
 
       {/* ---------------- process */}
-      <section id="process" className="py-24 scroll-mt-20">
+      <section id="process" aria-label="How it works" className="py-24 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 relative">
-            <Img id={P.couple} alt="Clients signing their mortgage documents" className="w-full aspect-[4/5] object-cover rounded-3xl border border-slate-800" />
+            <Img id={P.couple} alt={`New homeowners in ${city} who got their mortgage through ${rp.name}`} className="w-full aspect-[4/5] object-cover rounded-3xl border border-slate-800" />
             <div className="absolute -bottom-6 -right-2 sm:-right-6 bg-[#141B2D] border border-slate-700 rounded-2xl p-4 shadow-2xl max-w-[220px]">
               <div className="font-serif text-2xl text-[#D4AF37]">{c.isCA ? '120 days' : '21–30 days'}</div>
               <div className="text-xs text-slate-400">{c.isCA ? 'Rate hold while you shop' : 'Typical time to close'}</div>
             </div>
           </div>
           <div className="lg:col-span-7">
-            <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight">From first call to keys in hand</h2>
+            <Eyebrow icon={FileText}>How It Works</Eyebrow>
+            <h2 className={h2}>How to Get a Mortgage in {city}, Step by Step</h2>
             <ol className="mt-10 space-y-8">
               {c.steps.map((s, i) => (
                 <li key={s.t} className="flex gap-5">
@@ -312,12 +382,13 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- broker vs bank */}
-      <section className="py-24 bg-[#0F1524] border-y border-slate-800">
+      <section aria-label="Broker vs bank" className="py-24 bg-[#0F1524] border-y border-slate-800">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl text-center">Your bank vs. {rp.name}</h2>
+          <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl text-center">Mortgage Broker vs. Bank in {city}</h2>
+          <p className="text-slate-400 text-center mt-3 max-w-2xl mx-auto">Why more {city} {c.audience.toLowerCase()} compare lenders with {rp.name} before signing with their bank.</p>
           <div className="mt-10 overflow-x-auto rounded-3xl border border-slate-800">
             <table className="w-full text-sm">
-              <thead><tr className="bg-[#141B2D] text-left"><th className="p-4 text-slate-400 font-medium"></th><th className="p-4 text-slate-400 font-medium">Going to your bank</th><th className="p-4 text-[#D4AF37] font-semibold">Working with us</th></tr></thead>
+              <thead><tr className="bg-[#141B2D] text-left"><th className="p-4 text-slate-400 font-medium"><span className="sr-only">Feature</span></th><th className="p-4 text-slate-400 font-medium">Going to your bank</th><th className="p-4 text-[#D4AF37] font-semibold">Working with {rp.name}</th></tr></thead>
               <tbody>{c.bankRows.map(([k, a, b]) => (
                 <tr key={k} className="border-t border-slate-800"><td className="p-4 text-white font-medium">{k}</td><td className="p-4 text-slate-400">{a}</td><td className="p-4 text-white"><span className="inline-flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />{b}</span></td></tr>
               ))}</tbody>
@@ -327,41 +398,87 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- about */}
-      <section className="py-24">
+      <section id="about" aria-label="About us" className="py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-5 order-2 lg:order-1">
-            <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight">A local broker who works for you, not the bank</h2>
-            <p className="text-slate-300 leading-relaxed">{rp.bio}</p>
+            <Eyebrow icon={Briefcase}>About Us</Eyebrow>
+            <h2 className={h2}>{c.aboutH2}</h2>
+            {c.aboutBody.map(t => <p key={t} className="text-slate-300 leading-relaxed">{t}</p>)}
             <ul className="space-y-3 pt-2">
-              {[c.license, `Serving ${cityShort} and surrounding communities`, 'Evening and weekend appointments, by phone, video or in person', 'Clear, written cost breakdown before you commit'].map(t => (
+              {[c.license, `Serving ${city} and ${areas.length ? `${areas.length} nearby communities` : 'surrounding communities'} across ${region}`, 'Evening and weekend appointments, by phone, video or in person', 'Clear, written cost breakdown before you commit'].map(t => (
                 <li key={t} className="flex gap-3 text-slate-200 text-sm"><CheckCircle2 className="w-5 h-5 text-[#D4AF37] shrink-0" />{t}</li>
               ))}
             </ul>
             <div className="flex flex-wrap gap-3 pt-3">
-              <a href={telHref(rp.phone)} className="px-5 py-3 rounded-xl bg-[#D4AF37] text-slate-950 font-semibold flex items-center gap-2"><Phone className="w-4 h-4" /> Call {rp.agentName.split(' ')[0]}</a>
+              <a href={telHref(rp.phone)} className="px-5 py-3 rounded-xl bg-[#D4AF37] text-slate-950 font-semibold flex items-center gap-2"><Phone className="w-4 h-4" /> Call {first}</a>
               <a href={`mailto:${rp.email}`} className="px-5 py-3 rounded-xl border border-slate-600 text-white font-semibold flex items-center gap-2"><Mail className="w-4 h-4" /> Email</a>
             </div>
           </div>
           <div className="order-1 lg:order-2 grid grid-cols-2 gap-4">
-            <Img id={P.advisor} w={900} alt={`${rp.agentName} meeting with clients`} className="col-span-2 w-full aspect-[16/10] object-cover rounded-3xl border border-slate-800" />
-            <Img id={P.house} w={700} alt={`Home in ${cityShort}`} className="w-full aspect-square object-cover rounded-3xl border border-slate-800" />
-            <Img id={P.keys} w={700} alt="New homeowners with their keys" className="w-full aspect-square object-cover rounded-3xl border border-slate-800" />
+            <Img id={P.advisor} w={900} alt={`${rp.name} mortgage advisor meeting clients in ${city}, ${st}`} className="col-span-2 w-full aspect-[16/10] object-cover rounded-3xl border border-slate-800" />
+            <Img id={P.house} w={700} alt={`Home financed in ${city}`} className="w-full aspect-square object-cover rounded-3xl border border-slate-800" />
+            <Img id={P.keys} w={700} alt={`${city} homebuyers with the keys to their new home`} className="w-full aspect-square object-cover rounded-3xl border border-slate-800" />
           </div>
         </div>
       </section>
 
-      {/* ---------------- reviews */}
-      <section id="reviews" className="py-24 bg-[#0F1524] border-y border-slate-800 scroll-mt-20">
+      {/* ---------------- service areas */}
+      <section id="service-areas" aria-label="Service areas" className="py-24 bg-[#0F1524] border-y border-slate-800 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl">What {cityShort} borrowers say</h2>
+          <div className="grid lg:grid-cols-12 gap-8 items-end mb-12">
+            <div className="lg:col-span-8">
+              <Eyebrow icon={MapIcon}>Service Areas</Eyebrow>
+              <h2 className={h2}>{kw} serving <span className="gold-gradient-text">{city}</span> &amp; every town around it</h2>
+              <p className="text-slate-400 mt-4 leading-relaxed max-w-2xl">
+                <strong className="text-slate-200">{rp.name}</strong> helps buyers and homeowners in <strong className="text-slate-200">{city}</strong>
+                {areas.length ? <> and <strong className="text-slate-200">{areas.length} neighbouring communities</strong> across {region}</> : <> and all of {region}</>}. Same team, same lender network, meetings by phone, video or in person.
+              </p>
+            </div>
+            <dl className="lg:col-span-4 grid grid-cols-3 gap-3">
+              {(areas.length
+                ? [[String(areas.length + 1), 'Communities'], [String(Math.max(5, Math.ceil((Math.max(...areas.map(a => a.miles)) * 1.12 * (c.isCA ? 1.609 : 1)) / 5) * 5)), c.isCA ? 'Km radius' : 'Mile radius'], [String(new Set(areas.map(a => a.county).concat(geo?.county || '')).size), 'Counties']]
+                : [['100%', 'Local team'], [c.isCA ? '40' : '25', c.isCA ? 'Km radius' : 'Mile radius'], ['7 days', 'A week']]).map(([v, l]) => (
+                <div key={l} className="rounded-2xl bg-[#141B2D] border border-slate-800 p-4 text-center"><dt className="sr-only">{l}</dt><dd className="font-serif text-2xl text-[#D4AF37]">{v}</dd><div className="text-[11px] text-slate-400 mt-1">{l}</div></div>
+              ))}
+            </dl>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            <li>
+              <a href="#apply" onClick={e => { e.preventDefault(); go('apply'); }} className="block h-full p-5 rounded-2xl bg-[#D4AF37] text-slate-950">
+                <div className="flex items-center justify-between"><Home className="w-5 h-5" /><span className="text-[10px] font-bold tracking-wider">HEADQUARTERS</span></div>
+                <div className="font-serif text-xl mt-4">{where}</div>
+                <div className="text-xs mt-1 opacity-80">Based here · fastest response</div>
+              </a>
+            </li>
+            {areas.map(a => (
+              <li key={a.city}>
+                <a href="#apply" onClick={e => { e.preventDefault(); go('apply'); }} className="block h-full p-5 rounded-2xl bg-[#141B2D] border border-slate-800 hover:border-[#D4AF37]/50 transition-colors">
+                  <div className="flex items-center justify-between"><MapPin className="w-5 h-5 text-[#D4AF37]" /><span className="text-[10px] font-bold tracking-wider text-slate-400">{c.isCA ? `${Math.round(a.miles * 1.609)} KM` : `${a.miles} MI`}</span></div>
+                  <div className="font-serif text-xl text-white mt-4">{a.city}</div>
+                  <div className="text-xs text-slate-400 mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> ~{driveMinutes(a.miles)} min drive</div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ---------------- reviews */}
+      <section id="reviews" aria-label="Reviews" className="py-24 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <Eyebrow icon={Star} center>Client Reviews</Eyebrow>
+            <h2 className={h2}>Why {city} {c.audience} Call Us Back</h2>
+            <p className="text-slate-400 mt-3">{(rp.rating || 4.9).toFixed(1)}★ from verified clients across {region}.</p>
+          </div>
           <div className="grid md:grid-cols-3 gap-6 mt-12">
-            {reviews.map(v => (
+            {c.reviews.map((v, i) => (
               <figure key={v.n} className="p-7 rounded-3xl bg-[#141B2D] border border-slate-800 flex flex-col">
-                <div className="flex text-[#D4AF37] mb-4">{[0, 1, 2, 3, 4].map(i => <Star key={i} className="w-4 h-4 fill-current" />)}</div>
+                <div className="flex text-[#D4AF37] mb-4">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</div>
                 <blockquote className="text-slate-200 leading-relaxed flex-1">“{v.t}”</blockquote>
                 <figcaption className="flex items-center gap-3 mt-6 pt-5 border-t border-slate-800">
                   <Img id={v.photo} w={120} alt={v.n} className="w-11 h-11 rounded-full object-cover" />
-                  <div><div className="text-white font-semibold text-sm">{v.n}</div><div className="text-xs text-slate-400">{v.tag} · {v.where}</div></div>
+                  <div><div className="text-white font-semibold text-sm">{v.n}</div><div className="text-xs text-slate-400">{v.tag} · {i === 0 || !areas[i - 1] ? city : areas[i - 1].city}, {st}</div></div>
                 </figcaption>
               </figure>
             ))}
@@ -370,17 +487,18 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- faq */}
-      <section id="faq" className="py-24 scroll-mt-20">
+      <section id="faq" aria-label="FAQ" className="py-24 bg-[#0F1524] border-y border-slate-800 scroll-mt-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl text-center">Mortgage questions, answered</h2>
+          <div className="text-center"><Eyebrow icon={FileText} center>FAQ</Eyebrow></div>
+          <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl text-center">{kw} Questions — {where}</h2>
           <div className="mt-10 divide-y divide-slate-800 border-y border-slate-800">
             {c.faqs.map((f, i) => (
               <div key={f.q}>
                 <button className="w-full flex items-center justify-between gap-4 py-5 text-left" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
-                  <span className="text-white font-semibold">{f.q}</span>
+                  <h3 className="text-white font-semibold">{f.q}</h3>
                   <ChevronDown className={`w-5 h-5 text-[#D4AF37] shrink-0 transition-transform ${openFaq === i ? 'rotate-180' : ''}`} />
                 </button>
-                {openFaq === i && <p className="pb-5 text-slate-400 leading-relaxed text-sm">{f.a}</p>}
+                <p className={`pb-5 text-slate-400 leading-relaxed text-sm ${openFaq === i ? '' : 'hidden'}`}>{f.a}</p>
               </div>
             ))}
           </div>
@@ -388,47 +506,49 @@ export const MortgageSite: React.FC = () => {
       </section>
 
       {/* ---------------- apply */}
-      <section id="apply" className="relative py-24 scroll-mt-20 overflow-hidden">
+      <section id="apply" aria-label="Contact" className="relative py-24 scroll-mt-20 overflow-hidden">
         <div className="absolute inset-0">
           <Img id={P.house2} w={2000} alt="" className="w-full h-full object-cover opacity-25" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0B0F19] via-[#0B0F19]/80 to-[#0B0F19]" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
-            <h2 className="font-serif font-bold text-white text-3xl sm:text-4xl lg:text-5xl leading-tight">Ready to talk numbers?</h2>
-            <p className="text-slate-300 text-lg">Tell us a little about your plans and {rp.agentName.split(' ')[0]} will come back with real rates from real lenders.</p>
-            <div className="space-y-4 text-slate-200">
+            <h2 className={h2}>{c.ctaH2}</h2>
+            <p className="text-slate-300 text-lg">{c.hook} — serving {city} and all of {region}.</p>
+            <address className="not-italic space-y-4 text-slate-200">
               <a href={telHref(rp.phone)} className="flex items-center gap-3 hover:text-[#D4AF37]"><Phone className="w-5 h-5 text-[#D4AF37]" /> {rp.phone}</a>
               <a href={`mailto:${rp.email}`} className="flex items-center gap-3 hover:text-[#D4AF37] break-all"><Mail className="w-5 h-5 text-[#D4AF37]" /> {rp.email}</a>
               <a href={`https://maps.google.com/?q=${encodeURIComponent(rp.address)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-[#D4AF37]"><MapPin className="w-5 h-5 text-[#D4AF37]" /> {rp.address}</a>
               <div className="flex items-center gap-3"><Clock className="w-5 h-5 text-[#D4AF37]" /> Mon–Fri 8am–8pm · Sat 9am–4pm</div>
-            </div>
+            </address>
           </div>
           <div className="rounded-3xl bg-[#141B2D] border border-slate-700 p-6 sm:p-8 shadow-2xl">
-            <h3 className="font-serif text-2xl text-white mb-5">Start your pre-approval</h3>
+            <h3 className="font-serif text-2xl text-white mb-5">Get Pre-Approved in {where}</h3>
             {leadForm()}
           </div>
         </div>
       </section>
+      </main>
 
       {/* ---------------- footer */}
       <footer className="border-t border-slate-800 bg-[#080B14] pb-24 sm:pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 grid md:grid-cols-3 gap-8 text-sm">
           <div>
             <div className="flex items-center gap-2 text-white font-serif text-lg"><Landmark className="w-5 h-5 text-[#D4AF37]" /> {rp.name}</div>
-            <p className="text-slate-400 mt-3 leading-relaxed">{rp.primaryKeyword} in {cityFull}. {c.license}.</p>
+            <p className="text-slate-400 mt-3 leading-relaxed">{c.tagline} in {where}. Locally owned. {c.license}.</p>
+            <p className="text-slate-400 mt-3 flex items-start gap-2"><MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />{rp.address}</p>
           </div>
           <div>
-            <div className="text-white font-semibold mb-3">Loan options</div>
-            <ul className="space-y-2 text-slate-400">{c.programs.slice(0, 5).map(p => <li key={p.title}>{p.title}</li>)}</ul>
+            <div className="text-white font-semibold mb-3">Mortgage services in {city}</div>
+            <ul className="space-y-2 text-slate-400">{c.programs.map(p => <li key={p.title}><a href="#programs" className="hover:text-white">{p.title}</a></li>)}</ul>
           </div>
           <div>
-            <div className="text-white font-semibold mb-3">Areas served</div>
-            <ul className="space-y-2 text-slate-400">{[cityShort, ...m.nearby.slice(0, 4)].map(n => <li key={n}>{n}</li>)}</ul>
+            <div className="text-white font-semibold mb-3">Areas we serve</div>
+            <ul className="space-y-2 text-slate-400">{[where, ...areas.slice(0, 6).map(a => `${a.city}, ${a.st}`)].map(n => <li key={n}>{n}</li>)}</ul>
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-800 text-xs text-slate-500 leading-relaxed">
-          © {new Date().getFullYear()} {rp.name}. {c.isCA ? 'Mortgage brokerage services. All mortgages are subject to lender approval (OAC).' : 'Equal Housing Opportunity. All loans subject to credit approval. Rates and programs subject to change.'}
+          © {new Date().getFullYear()} {rp.name} · {kw} in {where}. {c.footer}
         </div>
       </footer>
 
