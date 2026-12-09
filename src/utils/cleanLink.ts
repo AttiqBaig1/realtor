@@ -84,6 +84,12 @@ export const H1_OPTIONS: { label: string; slug: string }[] = [
 ];
 
 // ------------------------------------------------------------- parse
+function stateNames(): [string, string][] { return STATE_NAMES_LIST; }
+function stateFullName(code: string): string {
+  const hit = STATE_NAMES_LIST.filter(([, c]) => c === code.toUpperCase()).sort((a, b) => b[0].length - a[0].length)[0];
+  const full = hit ? hit[0].replace(/\b\w/g, m => m.toUpperCase()).replace(/\bOf\b/, 'of').replace(/\bAnd\b/, 'and') : code.toUpperCase();
+  return full;
+}
 export interface CleanLinkData {
   name?: string; city: string; keyword?: string; phone?: string; agentName?: string;
   email?: string; whatsapp?: string; salesVolume?: string; experienceYears?: string; generic: boolean;
@@ -108,9 +114,17 @@ export function parseCleanLink(pathname: string, search = ''): CleanLinkData | n
   let pathPhone: string | undefined;
   if (tokens.length > 1 && /^1?\d{10}$/.test(tokens[tokens.length - 1])) pathPhone = tokens.pop();
 
-  // trailing state / province code
+  // trailing state / province code, or full name ("...-florida", "...-new-york")
   let st: string | undefined;
   if (tokens.length > 1 && STATES.has(tokens[tokens.length - 1])) st = tokens.pop();
+  else {
+    for (const [n, c] of stateNames()) {
+      const nt = n.split(' ');
+      if (tokens.length > nt.length && nt.every((t, i) => tokens[tokens.length - nt.length + i] === t) && !findCity(nt.join('-'))) {
+        tokens = tokens.slice(0, -nt.length); st = c.toLowerCase(); break;
+      }
+    }
+  }
 
   // longest city match at the end, then at the start
   let city: CityHit | null = null;
@@ -132,6 +146,10 @@ export function parseCleanLink(pathname: string, search = ''): CleanLinkData | n
   let cityName: string;
   if (city) {
     cityName = `${city.name}, ${city.st}`;
+  } else if (st) {
+    // no known city but a state is given ("/johnny-florida"): the place is the
+    // state, and the words before it are the business name, never the city
+    cityName = stateFullName(st);
   } else {
     // unknown place: words after the generic ones are the place
     const firstPlace = tokens.findIndex(t => !GENERIC.has(t));
@@ -203,11 +221,11 @@ export interface CleanLinkInput {
 }
 
 /** Full state / province names -> codes, longest first ("West Virginia" before "Virginia"). */
-const STATE_NAMES: [string, string][] = [["newfoundland and labrador", "NL"], ["northwest territories", "NT"], ["district of columbia", "DC"], ["prince edward island", "PE"], ["british columbia", "BC"], ["north carolina", "NC"], ["south carolina", "SC"], ["massachusetts", "MA"], ["new hampshire", "NH"], ["west virginia", "WV"], ["new brunswick", "NB"], ["north dakota", "ND"], ["pennsylvania", "PA"], ["rhode island", "RI"], ["south dakota", "SD"], ["newfoundland", "NL"], ["saskatchewan", "SK"], ["connecticut", "CT"], ["mississippi", "MS"], ["nova scotia", "NS"], ["california", "CA"], ["new jersey", "NJ"], ["new mexico", "NM"], ["washington", "WA"], ["louisiana", "LA"], ["minnesota", "MN"], ["tennessee", "TN"], ["wisconsin", "WI"], ["arkansas", "AR"], ["colorado", "CO"], ["delaware", "DE"], ["illinois", "IL"], ["kentucky", "KY"], ["maryland", "MD"], ["michigan", "MI"], ["missouri", "MO"], ["nebraska", "NE"], ["new york", "NY"], ["oklahoma", "OK"], ["virginia", "VA"], ["manitoba", "MB"], ["alabama", "AL"], ["arizona", "AZ"], ["florida", "FL"], ["georgia", "GA"], ["indiana", "IN"], ["montana", "MT"], ["vermont", "VT"], ["wyoming", "WY"], ["alberta", "AB"], ["nunavut", "NU"], ["ontario", "ON"], ["alaska", "AK"], ["hawaii", "HI"], ["kansas", "KS"], ["nevada", "NV"], ["oregon", "OR"], ["quebec", "QC"], ["idaho", "ID"], ["maine", "ME"], ["texas", "TX"], ["yukon", "YT"], ["iowa", "IA"], ["ohio", "OH"], ["utah", "UT"]];
+const STATE_NAMES_LIST: [string, string][] = [["newfoundland and labrador", "NL"], ["northwest territories", "NT"], ["district of columbia", "DC"], ["prince edward island", "PE"], ["british columbia", "BC"], ["north carolina", "NC"], ["south carolina", "SC"], ["massachusetts", "MA"], ["new hampshire", "NH"], ["west virginia", "WV"], ["new brunswick", "NB"], ["north dakota", "ND"], ["pennsylvania", "PA"], ["rhode island", "RI"], ["south dakota", "SD"], ["newfoundland", "NL"], ["saskatchewan", "SK"], ["connecticut", "CT"], ["mississippi", "MS"], ["nova scotia", "NS"], ["california", "CA"], ["new jersey", "NJ"], ["new mexico", "NM"], ["washington", "WA"], ["louisiana", "LA"], ["minnesota", "MN"], ["tennessee", "TN"], ["wisconsin", "WI"], ["arkansas", "AR"], ["colorado", "CO"], ["delaware", "DE"], ["illinois", "IL"], ["kentucky", "KY"], ["maryland", "MD"], ["michigan", "MI"], ["missouri", "MO"], ["nebraska", "NE"], ["new york", "NY"], ["oklahoma", "OK"], ["virginia", "VA"], ["manitoba", "MB"], ["alabama", "AL"], ["arizona", "AZ"], ["florida", "FL"], ["georgia", "GA"], ["indiana", "IN"], ["montana", "MT"], ["vermont", "VT"], ["wyoming", "WY"], ["alberta", "AB"], ["nunavut", "NU"], ["ontario", "ON"], ["alaska", "AK"], ["hawaii", "HI"], ["kansas", "KS"], ["nevada", "NV"], ["oregon", "OR"], ["quebec", "QC"], ["idaho", "ID"], ["maine", "ME"], ["texas", "TX"], ["yukon", "YT"], ["iowa", "IA"], ["ohio", "OH"], ["utah", "UT"]];
 /** "Palm Bay, Florida 32905" -> "Palm Bay, FL 32905"; also drops a trailing ", USA" / ", Canada". */
 const codeStates = (t: string) => {
   let out = t.replace(/,?\s*(USA|U\.S\.A\.|United States|Canada)\s*$/i, '').trim();
-  for (const [n, c] of STATE_NAMES) {
+  for (const [n, c] of STATE_NAMES_LIST) {
     const re = new RegExp(`(^|[\\s,])${n.replace(/ /g, '\\s+')}(?=\\s*(\\d|[A-Z]\\d[A-Z]|$))`, 'i');
     if (re.test(out)) { out = out.replace(re, `$1${c}`); break; }
   }
