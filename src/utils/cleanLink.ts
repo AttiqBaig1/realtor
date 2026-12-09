@@ -202,8 +202,21 @@ export interface CleanLinkInput {
   agentName?: string; email?: string; whatsapp?: string; salesVolume?: string; experienceYears?: string;
 }
 
+/** Full state / province names -> codes, longest first ("West Virginia" before "Virginia"). */
+const STATE_NAMES: [string, string][] = [["newfoundland and labrador", "NL"], ["northwest territories", "NT"], ["district of columbia", "DC"], ["prince edward island", "PE"], ["british columbia", "BC"], ["north carolina", "NC"], ["south carolina", "SC"], ["massachusetts", "MA"], ["new hampshire", "NH"], ["west virginia", "WV"], ["new brunswick", "NB"], ["north dakota", "ND"], ["pennsylvania", "PA"], ["rhode island", "RI"], ["south dakota", "SD"], ["newfoundland", "NL"], ["saskatchewan", "SK"], ["connecticut", "CT"], ["mississippi", "MS"], ["nova scotia", "NS"], ["california", "CA"], ["new jersey", "NJ"], ["new mexico", "NM"], ["washington", "WA"], ["louisiana", "LA"], ["minnesota", "MN"], ["tennessee", "TN"], ["wisconsin", "WI"], ["arkansas", "AR"], ["colorado", "CO"], ["delaware", "DE"], ["illinois", "IL"], ["kentucky", "KY"], ["maryland", "MD"], ["michigan", "MI"], ["missouri", "MO"], ["nebraska", "NE"], ["new york", "NY"], ["oklahoma", "OK"], ["virginia", "VA"], ["manitoba", "MB"], ["alabama", "AL"], ["arizona", "AZ"], ["florida", "FL"], ["georgia", "GA"], ["indiana", "IN"], ["montana", "MT"], ["vermont", "VT"], ["wyoming", "WY"], ["alberta", "AB"], ["nunavut", "NU"], ["ontario", "ON"], ["alaska", "AK"], ["hawaii", "HI"], ["kansas", "KS"], ["nevada", "NV"], ["oregon", "OR"], ["quebec", "QC"], ["idaho", "ID"], ["maine", "ME"], ["texas", "TX"], ["yukon", "YT"], ["iowa", "IA"], ["ohio", "OH"], ["utah", "UT"]];
+/** "Palm Bay, Florida 32905" -> "Palm Bay, FL 32905"; also drops a trailing ", USA" / ", Canada". */
+const codeStates = (t: string) => {
+  let out = t.replace(/,?\s*(USA|U\.S\.A\.|United States|Canada)\s*$/i, '').trim();
+  for (const [n, c] of STATE_NAMES) {
+    const re = new RegExp(`(^|[\\s,])${n.replace(/ /g, '\\s+')}(?=\\s*(\\d|[A-Z]\\d[A-Z]|$))`, 'i');
+    if (re.test(out)) { out = out.replace(re, `$1${c}`); break; }
+  }
+  return out;
+};
+
 /** "Fresno, CA" from a city field or a full address (street ignored). */
 export function cityFromText(city?: string, address?: string): { city: string; st?: string } {
+  city = city ? codeStates(city) : city; address = address ? codeStates(address) : address;
   const parts = [city, address].filter(Boolean).join(', ').split(',').map(s => s.trim()).filter(Boolean);
   for (let i = parts.length - 1; i >= 0; i--) {
     const m = parts[i].match(/^([A-Za-z]{2})(\s+[A-Z0-9][A-Z0-9 -]{2,8})?$/);
