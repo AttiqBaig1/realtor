@@ -436,7 +436,7 @@ export const MortgageSite: React.FC = () => {
             </div>
             <dl className="lg:col-span-4 grid grid-cols-3 gap-3">
               {(areas.length
-                ? [[String(areas.length + 1), 'Communities'], [String(Math.max(5, Math.ceil((Math.max(...areas.map(a => a.miles)) * 1.12 * (c.isCA ? 1.609 : 1)) / 5) * 5)), c.isCA ? 'Km radius' : 'Mile radius'], [String(new Set(areas.map(a => a.county).concat(geo?.county || '')).size), 'Counties']]
+                ? [[String(areas.length + 1), 'Communities'], [String(Math.max(5, Math.ceil((Math.max(...areas.map(a => a.miles)) * 1.12 * (c.isCA ? 1.609 : 1)) / 5) * 5)), c.isCA ? 'Km radius' : 'Mile radius'], (() => { const n = new Set(areas.map(a => a.county).concat(geo?.county || '')).size; return c.isCA ? ['24 hr', 'Pre-approvals'] : [String(n), n === 1 ? 'County' : 'Counties']; })()]
                 : [['100%', 'Local team'], [c.isCA ? '40' : '25', c.isCA ? 'Km radius' : 'Mile radius'], ['7 days', 'A week']]).map(([v, l]) => (
                 <div key={l} className="rounded-2xl bg-[#141B2D] border border-slate-800 p-4 text-center"><dt className="sr-only">{l}</dt><dd className="font-serif text-2xl text-[#D4AF37]">{v}</dd><div className="text-[11px] text-slate-400 mt-1">{l}</div></div>
               ))}
