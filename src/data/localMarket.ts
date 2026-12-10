@@ -14,6 +14,8 @@ export interface Market {
   city: string; st: string; isCA: boolean; country: 'United States' | 'Canada';
   /** neighborhoods of the home city */
   nearby: string[]; cur: string;
+  /** place outside the US/Canada */
+  intl?: boolean;
 }
 
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -32,14 +34,17 @@ export function marketFor(p: Pick<RealtorProfile, 'city'>): Market {
     nearby = CITY_DATA.split(';').map(r => r.split(':')).filter(([, s]) => s === stateOnly).slice(0, 5)
       .map(([slug, , disp]) => disp || slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '));
   }
-  return { city: rawCity || 'Your City', st, isCA, country: isCA ? 'Canada' : 'United States', nearby, cur: isCA ? 'CA$' : '$' };
+  // outside the US/Canada (no state, e.g. "Cayman Islands"): the place is the country
+  const intl = !st && !!rawCity;
+  if (intl) nearby = ['Downtown', 'Waterfront', 'Seaside', 'Hillside', 'Town Centre'];
+  return { city: rawCity || 'Your City', st, isCA, intl, country: intl ? (rawSt || rawCity) : isCA ? 'Canada' : 'United States', nearby, cur: isCA ? 'CA$' : '$' };
 }
 
 /** Areas for the "areas we serve" grid: the home city first, then the largest nearby cities. */
 export function localAreas(p: RealtorProfile) {
   const m = marketFor(p);
   const imgs = ['1600596542815-ffad4c1539a9', '1570129477492-45c003edd2be', '1564013799919-ab600027ffc6', '1605276374104-dee2a0ed3cd6', '1568605114967-8130f3a36994', '1576941089067-2de3c901e126', '1512917774080-9991f1c4c750', '1600585154340-be6161a56a0c'];
-  const names = [m.city, ...m.nearby].slice(0, 4);
+  const names = m.intl ? m.nearby.slice(0, 4).map(n => `${n} ${m.city}`) : [m.city, ...m.nearby].slice(0, 4);
   return names.map((name, i) => ({
     name, image: U(imgs[i % imgs.length], 700),
     count: i === 0 ? 40 + (hash(name) % 60) : 8 + (hash(name) % 30),
@@ -125,7 +130,7 @@ export function buildLocalListings(p: RealtorProfile): Property[] {
   const round = (n: number) => Math.round((n * mult) / 5000) * 5000 - 1000;
   let n = 0;
   return TPL.map((t, i) => {
-    const city = stateCodeFor(m.city) ? m.nearby[i % m.nearby.length] || m.city : t.nearbyCity && m.nearby[n] ? m.nearby[n++] : m.city;
+    const city = m.intl ? m.nearby[i % m.nearby.length] : stateCodeFor(m.city) ? m.nearby[i % m.nearby.length] || m.city : t.nearbyCity && m.nearby[n] ? m.nearby[n++] : m.city;
     const num = 100 + ((h >> (i % 16)) % 8800);
     const street = STREETS[(h + i * 3) % STREETS.length];
     const title = t.title;
@@ -140,7 +145,7 @@ export function buildLocalListings(p: RealtorProfile): Property[] {
       propertyType: t.type,
       location: {
         address: `${num} ${street}`, city, state: m.st, country: m.country,
-        zipCode: m.isCA ? '' : String(10000 + (h % 89999)).padStart(5, '0'),
+        zipCode: m.isCA || m.intl ? '' : String(10000 + (h % 89999)).padStart(5, '0'),
         coordinates: { lat: 0, lng: 0 },
       },
       bedrooms: t.bd, bathrooms: t.ba, balcony: t.type === 'Condo' ? 1 : 0, parking: t.park,
@@ -178,7 +183,7 @@ export function buildLocalTestimonials(p: RealtorProfile): Testimonial[] {
   const m = marketFor(p);
   const agent = (p.agentName || p.name).split(' ')[0];
   const other = m.nearby[0] || m.city;
-  const loc = (c: string) => (m.st && !c.includes(',') && c !== stateNameOf(m) ? `${c}, ${m.st}` : c);
+  const loc = (c: string) => (m.intl ? (c === m.city ? c : `${c}, ${m.city}`) : m.st && !c.includes(',') && c !== stateNameOf(m) ? `${c}, ${m.st}` : c);
   return [
     {
       id: 't-1', clientName: 'Jessica & Ryan M.', role: 'First-time buyers', location: loc(m.city),

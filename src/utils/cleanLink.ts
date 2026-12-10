@@ -95,6 +95,16 @@ export const MORTGAGE_H1_OPTIONS: { label: string; slug: string }[] = [
 ];
 
 export type SiteType = 'realtor' | 'mortgage';
+
+/** Places outside the US/Canada city list, longest first, so a name is never read as the place. */
+const COUNTRIES = [
+  'turks-and-caicos-islands', 'turks-and-caicos', 'british-virgin-islands', 'us-virgin-islands', 'dominican-republic',
+  'united-arab-emirates', 'united-kingdom', 'cayman-islands', 'grand-cayman', 'virgin-islands', 'new-zealand',
+  'south-africa', 'puerto-rico', 'costa-rica', 'saudi-arabia', 'el-salvador', 'st-lucia', 'saint-lucia',
+  'bahamas', 'bermuda', 'jamaica', 'barbados', 'aruba', 'curacao', 'belize', 'panama', 'mexico', 'guam',
+  'trinidad', 'uk', 'england', 'scotland', 'ireland', 'australia', 'uae', 'dubai', 'qatar', 'pakistan',
+  'india', 'philippines', 'nigeria', 'kenya', 'singapore', 'malaysia', 'spain', 'portugal', 'italy', 'france', 'germany',
+];
 /** Mortgage demo paths start with this token: /mb-apex-mortgage-toronto-4165550100 */
 const MORTGAGE_PREFIX = 'mb';
 
@@ -174,17 +184,34 @@ export function parseCleanLink(pathname: string, search = ''): CleanLinkData | n
     // state, and the words before it are the business name, never the city
     cityName = stateFullName(st);
   } else {
-    // unknown place: words after the generic ones are the place
-    const firstPlace = tokens.findIndex(t => !GENERIC.has(t));
-    if (firstPlace < 0) return null;
-    rest = tokens.slice(0, firstPlace);
-    cityName = titleCase(tokens.slice(firstPlace).join('-')) + (st ? `, ${st.toUpperCase()}` : '');
+    // place outside our US/Canada list. Links from the dashboard mark it with "in":
+    // /yoana-bonilla-in-cayman-islands. Older links: a known country at the end.
+    const inAt = tokens.lastIndexOf('in');
+    let place: string[] | null = null;
+    if (inAt > 0 && inAt < tokens.length - 1) { place = tokens.slice(inAt + 1); rest = tokens.slice(0, inAt); }
+    if (!place) {
+      for (const c of COUNTRIES) {
+        const ct = c.split('-');
+        if (tokens.length > ct.length && ct.every((t, i) => tokens[tokens.length - ct.length + i] === t)) {
+          place = tokens.slice(-ct.length); rest = tokens.slice(0, -ct.length); break;
+        }
+      }
+    }
+    if (!place) {
+      // otherwise: words after the generic ones are the place
+      const firstPlace = tokens.findIndex(t => !GENERIC.has(t));
+      if (firstPlace < 0) return null;
+      rest = tokens.slice(0, firstPlace);
+      place = tokens.slice(firstPlace);
+    }
+    cityName = titleCase(place.join('-')) + (st ? `, ${st.toUpperCase()}` : '');
   }
 
   const generic = rest.every(t => GENERIC.has(t));
   const out: CleanLinkData = { type, city: cityName, generic };
   if (rest.length) {
     if (generic) {
+      while (rest.length > 1 && ['in', 'near', 'for', 'the'].includes(rest[rest.length - 1])) rest = rest.slice(0, -1);
       const kw = rest.join(' ');
       if (!PLAIN_KEYWORDS.has(kw)) out.keyword = titleCase(rest.join('-')).replace(/\bReal Estate\b/, 'Real Estate');
     } else {
@@ -337,7 +364,10 @@ export function buildSimpleLink(inp: { name: string; address: string; phone?: st
   const { city, st } = cityFromText(undefined, inp.address);
   const citySlug = slugify(city);
   const nameSlug = slugify(inp.name || '');
-  let slug = !nameSlug ? `realtor-${citySlug}` : nameSlug.startsWith(citySlug + '-') ? nameSlug : `${nameSlug}-${citySlug}`;
+  // a place we don't know (outside US/Canada) gets "in" so the name is never read as the place
+  const known = !!st || !!findCity(citySlug);
+  const join = known ? '-' : '-in-';
+  let slug = !nameSlug ? `realtor${join}${citySlug}` : nameSlug.startsWith(citySlug + '-') ? nameSlug : `${nameSlug}${join}${citySlug}`;
   if (st) { const first = findCity(citySlug); if (!first || first.st !== st) slug += `-${st.toLowerCase()}`; }
   const d0 = (inp.phone || '').replace(/\D/g, '');
   const d = d0.length === 11 && d0[0] === '1' ? d0.slice(1) : d0;
