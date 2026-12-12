@@ -3,6 +3,7 @@ import './rd.css';
 import { useRealEstate } from '../../context/RealEstateContext';
 import { buildSimpleLink, cityLabel, H1_OPTIONS, linkOrigin, MORTGAGE_H1_OPTIONS, type SiteType } from '../../utils/cleanLink';
 import { saveShort, shortSlugFor } from '../../utils/demoStore';
+import { BulkDemos } from './BulkDemos';
 
 /**
  * Realtor demo dashboard — one simple form.
@@ -77,6 +78,7 @@ const Dashboard: React.FC = () => {
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>(loadSaved());
   const [copied, setCopied] = useState('');
+  const [mode, setMode] = useState<'one' | 'bulk'>(() => (new URLSearchParams(window.location.search).get('mode') === 'bulk' ? 'bulk' : 'one'));
 
   const ready = name.trim() !== '' && address.trim() !== '';
   const city = address.trim() ? cityLabel(address) : '';
@@ -109,7 +111,7 @@ const Dashboard: React.FC = () => {
     copy(short, 'main');
   };
   const edit = (x: Saved) => {
-    setType(x.type || 'realtor'); setName(x.name); setAddress(x.address); setPhone(x.phone); setH1(x.h1); setEditing(x.id); setErr('');
+    setMode('one'); setType(x.type || 'realtor'); setName(x.name); setAddress(x.address); setPhone(x.phone); setH1(x.h1); setEditing(x.id); setErr('');
     setResult({ link: x.link, forLong: buildSimpleLink({ name: x.name, address: x.address, phone: x.phone, h1: x.h1, type: x.type }, origin) });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -123,7 +125,18 @@ const Dashboard: React.FC = () => {
         <a className="rail-link" href="/">Demo website ↗</a>
       </header>
 
-      <section className="panel">
+      <div className="mode-tabs" role="tablist" aria-label="Kaise banana hai">
+        <button role="tab" aria-selected={mode === 'one'} className={mode === 'one' ? 'on' : ''} onClick={() => setMode('one')}>✏️ Ek demo</button>
+        <button role="tab" aria-selected={mode === 'bulk'} className={mode === 'bulk' ? 'on' : ''} onClick={() => setMode('bulk')}>📄 Bulk upload (CSV)</button>
+      </div>
+
+      {mode === 'bulk' && <BulkDemos origin={origin} onSaved={items => {
+        const links = new Set(items.map(i => i.link));
+        const list = [...items, ...loadSaved().filter(x => !links.has(x.link))];
+        setSaved(list); storeSaved(list);
+      }} />}
+
+      {mode === 'one' && <section className="panel">
         <h2 style={{ margin: 0 }}>{editing ? '✏️ Demo edit karein' : 'Naya demo link'}</h2>
         <div className="simple-form">
           <label className="f" htmlFor="sd-name">Name<input id="sd-name" value={name} onChange={e => setName(e.target.value)} placeholder={type === 'mortgage' ? 'Northgate Mortgage Group' : 'Central Valley Prime Realty'} autoFocus /></label>
@@ -173,7 +186,7 @@ const Dashboard: React.FC = () => {
           )}
           {err && <div className="alert bad">{err}</div>}
         </div>
-      </section>
+      </section>}
 
       {saved.length > 0 && (
         <section className="panel">

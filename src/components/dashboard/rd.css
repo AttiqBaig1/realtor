@@ -147,3 +147,16 @@
 .rd .type-opt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .rd .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:middle}
 .rd .tag.mb{color:var(--signal);border-color:var(--signal)}
+
+.rd .mode-tabs{display:flex;gap:8px;background:var(--panel,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:14px;padding:6px;width:fit-content;max-width:100%}
+.rd .mode-tabs button{border:0;background:transparent;color:inherit;font:600 14px var(--f-body,inherit);padding:10px 16px;border-radius:10px;cursor:pointer}
+.rd .mode-tabs button.on{background:var(--signal);color:#111}
+.rd .bulk-h1{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.rd .bulk-h1{grid-template-columns:1fr}}
+.rd .bulk-h1 select{width:100%}
+.rd .bulk-sum{display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
+.rd .bad-t{color:#f87171}
+.rd .bulk-prog{display:inline-block;width:180px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.rd .bulk-prog i{display:block;height:100%;background:var(--signal);transition:width .3s}
+.rd textarea{width:100%;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:11px;padding:11px 13px;resize:vertical}
+.rd textarea:focus{outline:none;border-color:var(--signal);box-shadow:0 0 0 3px rgba(233,185,73,.18)}

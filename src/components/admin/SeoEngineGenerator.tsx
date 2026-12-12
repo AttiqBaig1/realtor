@@ -367,6 +367,11 @@ Grand River Heritage Realty,Emily Chen,"305 King St W, Kitchener, ON N2G 1B9","K
 
 
         {/* ========================================================================= */}
+        <a href="/?dashboard&mode=bulk" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-4 text-sm text-amber-100 hover:bg-amber-500/15">
+          <span><b className="text-amber-300">Naya bulk upload:</b> Realtor aur Mortgage Broker (USA & Canada) dono ek CSV se, chhote links ke saath.</span>
+          <span className="font-bold text-amber-300">Kholein →</span>
+        </a>
+
         {/* TAB 1: BULK CSV PROCESSOR & TINYURL GENERATOR */}
         {/* ========================================================================= */}
         {activeTab === 'bulk' && (
