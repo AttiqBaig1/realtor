@@ -262,8 +262,8 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Properties State
   const [properties, setProperties] = useState<Property[]>(() => {
     // Demo links always show listings in the realtor's own city.
-    if (realtorProfile.isCustomDemo) return buildLocalListings(realtorProfile);
-    const saved = localStorage.getItem('aura_properties_v2');
+    const key = realtorProfile.isCustomDemo ? `aura_props:${window.location.pathname}` : 'aura_properties_v2';
+    const saved = localStorage.getItem(key);
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
@@ -281,8 +281,8 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Testimonials State
   const [testimonials, setTestimonials] = useState<Testimonial[]>(() => {
-    if (realtorProfile.isCustomDemo) return buildLocalTestimonials(realtorProfile);
-    const saved = localStorage.getItem('aura_testimonials_v2');
+    const key = realtorProfile.isCustomDemo ? `aura_testis:${window.location.pathname}` : 'aura_testimonials_v2';
+    const saved = localStorage.getItem(key);
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
@@ -299,7 +299,14 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   });
 
   // Navigation State
-  const [currentPage, setCurrentPage] = useState<NavigationPage>('home');
+  // /<demo>#admin or /<demo>?admin opens the client admin portal straight away
+  const wantsAdmin = () => typeof window !== 'undefined' && (window.location.hash.replace('#', '') === 'admin' || new URLSearchParams(window.location.search).has('admin'));
+  const [currentPage, setCurrentPage] = useState<NavigationPage>(() => (wantsAdmin() ? 'admin' : 'home'));
+  useEffect(() => {
+    const on = () => { if (wantsAdmin()) { setCurrentPage('admin'); window.scrollTo(0, 0); } };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
 
   // Filter State
@@ -392,7 +399,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [realtorProfile]);
 
   useEffect(() => {
-    if (!realtorProfile.isCustomDemo) localStorage.setItem('aura_properties_v2', JSON.stringify(properties));
+    try { localStorage.setItem(realtorProfile.isCustomDemo ? `aura_props:${window.location.pathname}` : 'aura_properties_v2', JSON.stringify(properties)); } catch { /* storage full */ }
   }, [properties]);
 
   useEffect(() => {
@@ -400,7 +407,7 @@ export const RealEstateProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [leads]);
 
   useEffect(() => {
-    if (!realtorProfile.isCustomDemo) localStorage.setItem('aura_testimonials_v2', JSON.stringify(testimonials));
+    try { localStorage.setItem(realtorProfile.isCustomDemo ? `aura_testis:${window.location.pathname}` : 'aura_testimonials_v2', JSON.stringify(testimonials)); } catch { /* storage full */ }
   }, [testimonials]);
 
   useEffect(() => {

@@ -167,7 +167,7 @@ export const AdminDashboard: React.FC = () => {
               </span>
             </h1>
             <span className="text-[10px] text-slate-400 block font-mono">
-              Market: {realtorProfile.city} • Logged in as: {adminUser?.email || 'Administrator'}
+              Market: {realtorProfile.city} • {adminUser ? `Logged in as: ${adminUser.email || 'Administrator'}` : 'Demo admin portal'}
             </span>
           </div>
         </div>
@@ -194,11 +194,11 @@ export const AdminDashboard: React.FC = () => {
           </button>
 
           <button
-            onClick={logoutAdmin}
+            onClick={() => { if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search.replace(/[?&]admin\b[^&]*/, '')); if (adminUser) logoutAdmin(); else setCurrentPage('home'); }}
             className="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Logout</span>
+            <span className="hidden sm:inline">{adminUser ? 'Logout' : 'Exit admin'}</span>
           </button>
         </div>
       </header>
@@ -210,10 +210,10 @@ export const AdminDashboard: React.FC = () => {
         <aside className="w-full md:w-64 bg-slate-900/60 border-r border-slate-800/80 p-4 shrink-0 flex flex-row md:flex-col gap-1 overflow-x-auto">
           {[
             { id: 'overview' as const, label: 'Overview & KPIs', icon: LayoutDashboard },
-            { id: 'properties' as const, label: `Estates (${properties.length})`, icon: Building2 },
-            { id: 'leads' as const, label: `VIP Leads (${leads.length})`, icon: Users },
-            { id: 'testimonials' as const, label: `Endorsements (${testimonials.length})`, icon: MessageSquare },
-            { id: 'settings' as const, label: 'Console Settings', icon: Settings },
+            { id: 'properties' as const, label: `Listings (${properties.length})`, icon: Building2 },
+            { id: 'leads' as const, label: `Leads (${leads.length})`, icon: Users },
+            { id: 'testimonials' as const, label: `Reviews (${testimonials.length})`, icon: MessageSquare },
+            { id: 'settings' as const, label: 'Settings', icon: Settings },
           ].map(tab => {
             const Icon = tab.icon;
             return (

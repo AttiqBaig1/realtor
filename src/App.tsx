@@ -123,12 +123,12 @@ const MainContent: React.FC = () => {
         // Agency tools (demo generator, bulk CSV, WordPress publishing) need the admin password.
         return isAdminLoggedIn ? <SeoEngineGenerator /> : <AdminLogin purpose="agency" />;
 
+      // The client admin portal is open (no password) so leads can try it from the demo link.
+      // Only the agency tools above stay behind the password.
       case 'admin':
       case 'admin-login':
-        return isAdminLoggedIn ? <AdminDashboard /> : <AdminLogin />;
-
       case 'admin-dashboard':
-        return isAdminLoggedIn ? <AdminDashboard /> : <AdminLogin />;
+        return <AdminDashboard />;
 
       default:
         return (
